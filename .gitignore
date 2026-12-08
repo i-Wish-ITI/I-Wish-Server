@@ -1,0 +1,14 @@
+# build output
+target/
+
+# IDEs
+nbproject/private/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# runtime data written by the apps (never commit it)
+data/
+logs/
+*.log
