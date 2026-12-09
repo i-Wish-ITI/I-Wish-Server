@@ -2,6 +2,8 @@ package com.iwish.server;
 
 import com.iwish.server.controller.ServerShellController;
 import com.iwish.server.db.Db;
+import com.iwish.server.net.ServerContext;
+import com.iwish.server.net.SocketServerService;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -12,8 +14,9 @@ public class ServerApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        // Server core card: install the real server here, before the window opens, for example
-        // ServerContext.install(new SocketServerService());
+        // Server core card: the real socket server is installed once, before the window opens.
+        // It opens no port until the Start button is pressed.
+        ServerContext.install(new SocketServerService());
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("fxml/ServerShell.fxml"));
         Parent root = loader.load();
