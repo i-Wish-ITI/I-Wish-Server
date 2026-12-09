@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<VBox spacing="20.0" styleClass="iw" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.DashboardController">
+   <stylesheets>
+      <URL value="@../iwish.css" />
+   </stylesheets>
+   <children>
+      <HBox spacing="20.0">
+         <children>
+            <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" styleClass="card, stat-card" HBox.hgrow="ALWAYS">
+               <children>
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="REGISTERED USERS" />
+                        <Label fx:id="statUsers" styleClass="stat-value" text="0" />
+                     </children>
+                  </VBox>
+                  <StackPane styleClass="tile, tile-42, tile-lilac">
+                     <children>
+                        <StackPane styleClass="i20">
+                           <children>
+                              <SVGPath content="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" scaleX="0.8333" scaleY="0.8333" styleClass="ico, lilac-ico" />
+                           </children>
+                        </StackPane>
+                     </children>
+                  </StackPane>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" styleClass="card, stat-card" HBox.hgrow="ALWAYS">
+               <children>
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="ONLINE CLIENTS" />
+                        <Label fx:id="statOnline" styleClass="stat-value" text="0" />
+                     </children>
+                  </VBox>
+                  <StackPane styleClass="tile, tile-42, tile-mint">
+                     <children>
+                        <StackPane styleClass="i20">
+                           <children>
+                              <SVGPath content="M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01" scaleX="0.8333" scaleY="0.8333" styleClass="ico, mint-ico" />
+                           </children>
+                        </StackPane>
+                     </children>
+                  </StackPane>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" styleClass="card, stat-card" HBox.hgrow="ALWAYS">
+               <children>
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="CATALOG ITEMS" />
+                        <Label fx:id="statCatalog" styleClass="stat-value" text="0" />
+                     </children>
+                  </VBox>
+                  <StackPane styleClass="tile, tile-42, tile-gold">
+                     <children>
+                        <StackPane styleClass="i20">
+                           <children>
+                              <SVGPath content="M16.5 9.4l-9-5.19 M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" scaleX="0.8333" scaleY="0.8333" styleClass="ico, gold-ico" />
+                           </children>
+                        </StackPane>
+                     </children>
+                  </StackPane>
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" styleClass="card, stat-card" HBox.hgrow="ALWAYS">
+               <children>
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="WISHES CREATED" />
+                        <Label fx:id="statWishes" styleClass="stat-value" text="0" />
+                     </children>
+                  </VBox>
+                  <StackPane styleClass="tile, tile-42, tile-coral">
+                     <children>
+                        <StackPane styleClass="i20">
+                           <children>
+                              <SVGPath content="M20 12v10H4V12 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" scaleX="0.8333" scaleY="0.8333" styleClass="ico, coral-ico" />
+                           </children>
+                        </StackPane>
+                     </children>
+                  </StackPane>
+               </children>
+            </HBox>
+         </children>
+      </HBox>
+      <VBox spacing="14.0" styleClass="card, card-pad">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+               <children>
+                  <Label styleClass="h2" text="Server status" />
+               </children>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="40.0">
+               <children>
+                  <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="STATUS" />
+                        <Label fx:id="statusState" styleClass="h3, text-coral" text="Stopped" />
+                     </children>
+                  </VBox>
+                  <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="UPTIME" />
+                        <Label fx:id="statusUptime" styleClass="h3" text="-" />
+                     </children>
+                  </VBox>
+                  <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="DATABASE" />
+                        <Label fx:id="statusDatabase" styleClass="h3" text="Derby, embedded" />
+                     </children>
+                  </VBox>
+                  <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="overline" text="PORT" />
+                        <Label fx:id="statusPort" styleClass="h3" text="5005" />
+                     </children>
+                  </VBox>
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+      <HBox spacing="20.0">
+         <children>
+            <VBox maxWidth="1.7976931348623157E308" prefWidth="600.0" spacing="10.0" styleClass="card, card-pad" HBox.hgrow="ALWAYS">
+               <children>
+                  <Label styleClass="h2" text="Recent activity" />
+                  <VBox fx:id="activityList" spacing="4.0">
+                     <children>
+                        <Label styleClass="muted" text="Loading..." />
+                     </children>
+                  </VBox>
+               </children>
+            </VBox>
+            <VBox minWidth="340.0" prefWidth="340.0" spacing="12.0" styleClass="card, card-pad">
+               <children>
+                  <Label styleClass="h2" text="Total contributed" />
+                  <Label fx:id="totalAmount" styleClass="display" text="EGP 0" />
+                  <StackPane fx:id="totalTrack" maxHeight="10.0" minHeight="10.0" prefHeight="10.0" styleClass="track">
+                     <children>
+                        <Region fx:id="totalFill" styleClass="fill-mint" StackPane.alignment="CENTER_LEFT" />
+                     </children>
+                  </StackPane>
+                  <Label fx:id="totalHint" styleClass="muted, small" text="0% of what all wishes ask for" wrapText="true" />
+                  <Label fx:id="giftsCompleted" styleClass="bold, text-mint" text="0 of 0 gifts completed" />
+               </children>
+            </VBox>
+         </children>
+      </HBox>
+   </children>
+</VBox>

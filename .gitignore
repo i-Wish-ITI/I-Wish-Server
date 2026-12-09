@@ -12,3 +12,5 @@ nbproject/private/
 data/
 logs/
 *.log
+database/
+derby.log
