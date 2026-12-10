@@ -7,6 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -19,7 +20,7 @@ import java.util.List;
 public class UserDAO {
 
     private static final String COLUMNS =
-            "id, full_name, email, password_hash, birthday, avatar, show_online";
+            "id, full_name, email, password_hash, birthday, avatar, show_online, created_at";
 
     // Returns the new user's id. Throws SQLException with state 23505 if the email is taken.
     public int create(String fullName, String email, String password,
@@ -83,9 +84,9 @@ public class UserDAO {
     // Name or email contains the query, never the person searching
     public List<User> search(String query, int myId) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM users "
-                   + "WHERE id <> ? AND (LOWER(full_name) LIKE ? OR email LIKE ?) "
+                   + "WHERE id <> ? AND (LOWER(full_name) LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!') "
                    + "ORDER BY full_name FETCH FIRST 20 ROWS ONLY";
-        String pattern = "%" + query.trim().toLowerCase() + "%";
+        String pattern = likePattern(query);
         List<User> users = new ArrayList<>();
         try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -99,6 +100,52 @@ public class UserDAO {
             }
         }
         return users;
+    }
+
+    // For the server admin window: every user, sorted by name
+    public List<User> findAll() throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM users ORDER BY full_name";
+        List<User> users = new ArrayList<>();
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                users.add(read(rs));
+            }
+        }
+        return users;
+    }
+
+    // For the server admin window: name or email contains the text, blank text gives everyone
+    public List<User> searchAll(String text) throws SQLException {
+        if (text == null || text.isBlank()) {
+            return findAll();
+        }
+        String sql = "SELECT " + COLUMNS + " FROM users "
+                   + "WHERE LOWER(full_name) LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!' "
+                   + "ORDER BY full_name";
+        String pattern = likePattern(text);
+        List<User> users = new ArrayList<>();
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, pattern);
+            ps.setString(2, pattern);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    users.add(read(rs));
+                }
+            }
+        }
+        return users;
+    }
+
+    public int count() throws SQLException {
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM users");
+             ResultSet rs = ps.executeQuery()) {
+            rs.next();
+            return rs.getInt(1);
+        }
     }
 
     public void updateProfile(int id, String fullName, LocalDate birthday,
@@ -132,7 +179,7 @@ public class UserDAO {
 
     private User read(ResultSet rs) throws SQLException {
         Date birthday = rs.getDate("birthday");
-        return new User(
+        User user = new User(
                 rs.getInt("id"),
                 rs.getString("full_name"),
                 rs.getString("email"),
@@ -140,9 +187,19 @@ public class UserDAO {
                 birthday == null ? null : birthday.toLocalDate(),
                 rs.getString("avatar"),
                 rs.getInt("show_online"));
+        Timestamp created = rs.getTimestamp("created_at");
+        user.setCreatedAt(created == null ? null : created.toLocalDateTime());
+        return user;
     }
 
     private static String normalize(String email) {
         return email.trim().toLowerCase();
+    }
+
+    // "%text%" for LIKE, with % and _ typed by the user matched as normal letters
+    private static String likePattern(String text) {
+        String safe = text.trim().toLowerCase()
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + safe + "%";
     }
 }
