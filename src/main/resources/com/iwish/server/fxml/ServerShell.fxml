@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane prefHeight="900.0" prefWidth="1440.0" styleClass="iw, page-bg" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.ServerShellController">
+   <stylesheets>
+      <URL value="@../iwish.css" />
+   </stylesheets>
+   <left>
+      <VBox maxWidth="244.0" minWidth="244.0" prefWidth="244.0" spacing="6.0" styleClass="sidebar">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+               <children>
+                  <StackPane styleClass="tile, tile-42, tile-coral">
+                     <children>
+                        <StackPane styleClass="i22">
+                           <children>
+                              <SVGPath content="M20 12v10H4V12 M2 7h20v5H2z M12 22V7 M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" scaleX="0.9167" scaleY="0.9167" styleClass="ico" />
+                           </children>
+                        </StackPane>
+                     </children>
+                  </StackPane>
+                  <VBox spacing="0.0">
+                     <children>
+                        <Label styleClass="wordmark" text="i-Wish" />
+                        <Label styleClass="overline, on-dark-muted" text="SERVER CONTROL" />
+                     </children>
+                  </VBox>
+               </children>
+               <VBox.margin>
+                  <Insets bottom="22.0" left="4.0" />
+               </VBox.margin>
+            </HBox>
+            <HBox fx:id="navDashboard" onMouseClicked="#showDashboard" styleClass="nav-item, active">
+               <children>
+                  <StackPane styleClass="i20">
+                     <children>
+                        <SVGPath content="M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z" scaleX="0.8333" scaleY="0.8333" styleClass="ico" />
+                     </children>
+                  </StackPane>
+                  <Label text="Dashboard" />
+               </children>
+            </HBox>
+            <HBox fx:id="navClients" onMouseClicked="#showClients" styleClass="nav-item">
+               <children>
+                  <StackPane styleClass="i20">
+                     <children>
+                        <SVGPath content="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" scaleX="0.8333" scaleY="0.8333" styleClass="ico" />
+                     </children>
+                  </StackPane>
+                  <Label text="Clients" />
+               </children>
+            </HBox>
+            <HBox fx:id="navCatalog" onMouseClicked="#showCatalog" styleClass="nav-item">
+               <children>
+                  <StackPane styleClass="i20">
+                     <children>
+                        <SVGPath content="M16.5 9.4l-9-5.19 M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z M3.27 6.96L12 12.01l8.73-5.05 M12 22.08V12" scaleX="0.8333" scaleY="0.8333" styleClass="ico" />
+                     </children>
+                  </StackPane>
+                  <Label text="Catalog" />
+               </children>
+            </HBox>
+            <HBox fx:id="navLogs" onMouseClicked="#showLogs" styleClass="nav-item">
+               <children>
+                  <StackPane styleClass="i20">
+                     <children>
+                        <SVGPath content="M4 17l6-6-6-6 M12 19h8" scaleX="0.8333" scaleY="0.8333" styleClass="ico" />
+                     </children>
+                  </StackPane>
+                  <Label text="Logs" />
+               </children>
+            </HBox>
+            <Region VBox.vgrow="ALWAYS" />
+            <VBox styleClass="side-card">
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="8.0">
+                     <children>
+                        <Region fx:id="dbDot" styleClass="status-dot, dot-ok" />
+                        <Label fx:id="dbStatusLabel" styleClass="on-dark, bold, small" text="Database connected" />
+                     </children>
+                  </HBox>
+                  <Label styleClass="on-dark-muted, small" text="Signed in as admin" />
+               </children>
+            </VBox>
+         </children>
+      </VBox>
+   </left>
+   <center>
+      <VBox>
+         <children>
+            <HBox alignment="CENTER_LEFT" styleClass="topbar">
+               <children>
+                  <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label fx:id="pageTitle" styleClass="h1" text="Dashboard" />
+                        <Label fx:id="pageSubtitle" styleClass="muted" text="What the server is doing right now" />
+                     </children>
+                  </VBox>
+                  <HBox fx:id="runningChip" alignment="CENTER" spacing="8.0" styleClass="chip, chip-coral">
+                     <children>
+                        <Region fx:id="runningDot" styleClass="status-dot, dot-bad" />
+                        <Label fx:id="runningLabel" text="STOPPED" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER" spacing="8.0" styleClass="chip, chip-outline">
+                     <children>
+                        <StackPane styleClass="i16">
+                           <children>
+                              <SVGPath content="M5 12.55a11 11 0 0 1 14.08 0 M1.42 9a16 16 0 0 1 21.16 0 M8.53 16.11a6 6 0 0 1 6.95 0 M12 20h.01" scaleX="0.6667" scaleY="0.6667" styleClass="ico, muted-ico" />
+                           </children>
+                        </StackPane>
+                        <Label fx:id="addressLabel" text="192.168.1.100:5005" />
+                     </children>
+                  </HBox>
+                  <Button fx:id="stopButton" mnemonicParsing="false" onAction="#onStopServer" styleClass="btn-primary, btn-sm" text="Stop server">
+                     <graphic>
+                        <StackPane styleClass="i16">
+                           <children>
+                              <SVGPath content="M5 5h14v14H5z" scaleX="0.6667" scaleY="0.6667" styleClass="ico" />
+                           </children>
+                        </StackPane>
+                     </graphic>
+                  </Button>
+                  <Button fx:id="startButton" mnemonicParsing="false" onAction="#onStartServer" styleClass="btn-start, btn-sm" text="Start server">
+                     <graphic>
+                        <StackPane styleClass="i16">
+                           <children>
+                              <SVGPath content="M5 3l14 9-14 9V3z" scaleX="0.6667" scaleY="0.6667" styleClass="ico" />
+                           </children>
+                        </StackPane>
+                     </graphic>
+                  </Button>
+               </children>
+            </HBox>
+            <ScrollPane fx:id="contentScroll" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="page-bg" VBox.vgrow="ALWAYS">
+               <content>
+                  <VBox styleClass="content">
+                     <children>
+                        <StackPane fx:id="pageHost" VBox.vgrow="ALWAYS" />
+                     </children>
+                  </VBox>
+               </content>
+            </ScrollPane>
+         </children>
+      </VBox>
+   </center>
+</BorderPane>
