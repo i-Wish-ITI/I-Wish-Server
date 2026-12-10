@@ -102,7 +102,7 @@ public class UserDAO {
     }
 
     public void updateProfile(int id, String fullName, LocalDate birthday,
-                              String avatar, boolean showOnline) throws SQLException {
+                              String avatar, int showOnline) throws SQLException {
         String sql = "UPDATE users SET full_name = ?, birthday = ?, avatar = ?, show_online = ? "
                    + "WHERE id = ?";
         try (Connection con = Db.connect();
@@ -114,7 +114,7 @@ public class UserDAO {
                 ps.setDate(2, Date.valueOf(birthday));
             }
             ps.setString(3, avatar);
-            ps.setInt(4, showOnline ? 1 : 0);
+            ps.setInt(4, showOnline);
             ps.setInt(5, id);
             ps.executeUpdate();
         }
@@ -139,7 +139,7 @@ public class UserDAO {
                 rs.getString("password_hash"),
                 birthday == null ? null : birthday.toLocalDate(),
                 rs.getString("avatar"),
-                rs.getInt("show_online") == 1);
+                rs.getInt("show_online"));
     }
 
     private static String normalize(String email) {

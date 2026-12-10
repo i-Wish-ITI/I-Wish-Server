@@ -11,13 +11,13 @@ public class User {
     private transient String passwordHash;
     private LocalDate birthday;
     private String avatar;
-    private boolean showOnline;
+    private int showOnline; // 1 = show when online, 0 = hide (same as the column)
 
     public User() {
     }
 
     public User(int id, String fullName, String email, String passwordHash,
-                LocalDate birthday, String avatar, boolean showOnline) {
+                LocalDate birthday, String avatar, int showOnline) {
         this.id = id;
         this.fullName = fullName;
         this.email = email;
@@ -45,8 +45,8 @@ public class User {
     public String getAvatar() { return avatar; }
     public void setAvatar(String avatar) { this.avatar = avatar; }
 
-    public boolean isShowOnline() { return showOnline; }
-    public void setShowOnline(boolean showOnline) { this.showOnline = showOnline; }
+    public int getShowOnline() { return showOnline; }
+    public void setShowOnline(int showOnline) { this.showOnline = showOnline; }
 
     @Override
     public String toString() {
