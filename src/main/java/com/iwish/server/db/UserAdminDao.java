@@ -21,7 +21,7 @@ public class UserAdminDao {
             "GROUP BY u.id, u.full_name, u.email, u.birthday, u.created_at ORDER BY u.full_name";
 
     public List<UserSummary> findAll() throws SQLException {
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(SELECT_WITH_WISHES + GROUP_ORDER);
              ResultSet rs = ps.executeQuery()) {
             return readRows(rs);
@@ -37,7 +37,7 @@ public class UserAdminDao {
                 + "WHERE LOWER(u.full_name) LIKE ? ESCAPE '!' OR LOWER(u.email) LIKE ? ESCAPE '!' "
                 + GROUP_ORDER;
         String pattern = "%" + escapeLike(text.trim().toLowerCase()) + "%";
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, pattern);
             ps.setString(2, pattern);
@@ -48,7 +48,7 @@ public class UserAdminDao {
     }
 
     public int count() throws SQLException {
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM users");
              ResultSet rs = ps.executeQuery()) {
             rs.next();

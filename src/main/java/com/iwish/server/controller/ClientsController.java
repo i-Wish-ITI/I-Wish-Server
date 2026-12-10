@@ -1,6 +1,8 @@
 package com.iwish.server.controller;
 
-import com.iwish.server.db.UserAdminDao;
+import com.iwish.server.db.StatsDao;
+import com.iwish.server.db.UserDAO;
+import com.iwish.server.model.User;
 import com.iwish.server.model.UserSummary;
 import com.iwish.server.net.ClientInfo;
 import com.iwish.server.net.ServerContext;
@@ -24,6 +26,7 @@ import javafx.scene.shape.Circle;
 import javafx.util.Duration;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -63,7 +66,8 @@ public class ClientsController extends ServerPageController {
     @FXML private Label detailWishes;
     @FXML private Button closeDetailButton;
 
-    private final UserAdminDao userDao = new UserAdminDao();
+    private final UserDAO userDao = new UserDAO();
+    private final StatsDao statsDao = new StatsDao();
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(250));
     private int selectedUserId = -1;
     private int searchRun;
@@ -91,7 +95,7 @@ public class ClientsController extends ServerPageController {
         });
         connectedTable.setPlaceholder(placeholder("No clients connected"));
 
-        // Registered users (from UserDao).
+        // Registered users (from UserDAO).
         colName.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().fullName()));
         colEmail.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().email()));
         colBirth.setCellValueFactory(cell -> new ReadOnlyStringWrapper(birthText(cell.getValue())));
@@ -150,7 +154,14 @@ public class ClientsController extends ServerPageController {
     private void loadUsers() {
         final String text = searchField.getText();
         final int run = ++searchRun;
-        Fx.async(() -> userDao.search(text), users -> {
+        Fx.async(() -> {
+            List<UserSummary> rows = new ArrayList<>();
+            for (User user : userDao.search(text, 100)) {
+                rows.add(new UserSummary(user.getId(), user.getFullName(), user.getEmail(),
+                        user.getBirthday(), user.getCreatedAt(), statsDao.countWishesFor(user.getId())));
+            }
+            return rows;
+        }, users -> {
             if (run != searchRun) {
                 return; // a newer search is already on its way
             }

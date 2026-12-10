@@ -1,7 +1,6 @@
 package com.iwish.server.controller;
 
 import com.iwish.server.db.CatalogDao;
-import com.iwish.server.db.Db;
 import com.iwish.server.model.CatalogEntry;
 import com.iwish.server.ui.Fx;
 import com.iwish.server.util.ServerLog;
@@ -230,7 +229,7 @@ public class CatalogController extends ServerPageController {
                 catalogDao.delete(item.id());
                 return null;
             } catch (SQLException e) {
-                if (Db.isForeignKeyViolation(e)) {
+                if ("23503".equals(e.getSQLState())) {
                     int wishes = catalogDao.countWishes(item.id());
                     return "'" + item.name() + "' cannot be deleted because "
                             + (wishes == 1 ? "1 wish uses it." : wishes + " wishes use it.")

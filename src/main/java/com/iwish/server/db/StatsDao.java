@@ -21,6 +21,19 @@ public class StatsDao {
         return queryInt("SELECT COUNT(*) FROM wish_items");
     }
 
+    /** How many wishes one user owns (the admin Clients table). */
+    public int countWishesFor(int userId) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM wish_items WHERE owner_id = ?";
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
     /** Wishes that are fully funded ("gifts completed" on the board card). */
     public int countFundedWishes() throws SQLException {
         return queryInt("SELECT COUNT(*) FROM wish_items WHERE status = 'FUNDED'");
@@ -44,7 +57,7 @@ public class StatsDao {
             totals.put(first.plusDays(i), BigDecimal.ZERO);
         }
         String sql = "SELECT created_at, amount FROM contributions WHERE created_at >= ?";
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setTimestamp(1, Timestamp.valueOf(first.atStartOfDay()));
             try (ResultSet rs = ps.executeQuery()) {
@@ -64,7 +77,7 @@ public class StatsDao {
     }
 
     private int queryInt(String sql) throws SQLException {
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             rs.next();
@@ -73,7 +86,7 @@ public class StatsDao {
     }
 
     private BigDecimal queryDecimal(String sql) throws SQLException {
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             rs.next();

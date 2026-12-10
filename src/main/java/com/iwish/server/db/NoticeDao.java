@@ -21,7 +21,7 @@ public class NoticeDao {
         String sql = "SELECT type, message, MAX(created_at) AS last_at, MAX(id) AS last_id "
                 + "FROM notifications GROUP BY type, message ORDER BY last_at DESC, last_id DESC";
         List<NoticeRow> rows = new ArrayList<>();
-        try (Connection con = Db.getConnection();
+        try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setMaxRows(limit);
             try (ResultSet rs = ps.executeQuery()) {
