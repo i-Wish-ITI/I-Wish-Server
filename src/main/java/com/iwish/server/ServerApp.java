@@ -1,6 +1,9 @@
 package com.iwish.server;
 
+import com.iwish.server.controller.ServerShellController;
 import com.iwish.server.db.Db;
+import com.iwish.server.net.ServerContext;
+import com.iwish.server.net.SocketServerService;
 import com.iwish.server.net.ServerContext;
 import com.iwish.server.net.SocketServerService;
 import javafx.application.Application;
@@ -18,9 +21,15 @@ public class ServerApp extends Application {
         // It opens no port until the Start button is pressed.
         ServerContext.install(new SocketServerService());
 
-        Parent root = FXMLLoader.load(getClass().getResource("fxml/S01_Dashboard.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("fxml/ServerShell.fxml"));
+        Parent root = loader.load();
+        ServerShellController shell = loader.getController();
+
         stage.setTitle("i-Wish Server");
-        stage.setScene(new Scene(root));
+        stage.setScene(new Scene(root, 1440, 900));
+        stage.setMinWidth(1100);
+        stage.setMinHeight(700);
+        stage.setOnCloseRequest(event -> shell.shutdown());
         stage.show();
     }
 

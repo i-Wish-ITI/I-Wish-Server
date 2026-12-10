@@ -1,0 +1,450 @@
+/*
+ * i-Wish desktop theme: "Midnight Wish"
+ *
+ * Midnight  #1E1B3A  sidebar, headings, dark surfaces
+ * Coral     #FF6B57  primary actions (always with midnight text: 5.9:1)
+ * Gold      #FFC145  stars, badges, "your part" highlights
+ * Mint      #2BB89A  progress and funded states
+ * Cream     #FAF6F2  app background
+ *
+ * Fonts: Sora (display) and Manrope (text), both bundled.
+ *   "Manrope Medium" = body, "Manrope" bold = 700, "Manrope ExtraBold" = 800
+ *   "Sora" bold = headings, "Sora SemiBold" = sub headings
+ *
+ * Every FXML root carries the "iw" class, so the colours and fonts below also
+ * resolve when a single file is opened on its own in Scene Builder.
+ */
+
+/* Fonts: loaded here so Scene Builder previews use them too. */
+@font-face { font-family: "Manrope Medium"; src: url("fonts/Manrope-Medium.ttf"); }
+@font-face { font-family: "Manrope"; src: url("fonts/Manrope-Bold.ttf"); }
+@font-face { font-family: "Manrope ExtraBold"; src: url("fonts/Manrope-ExtraBold.ttf"); }
+@font-face { font-family: "Sora"; src: url("fonts/Sora-Regular.ttf"); }
+@font-face { font-family: "Sora SemiBold"; src: url("fonts/Sora-SemiBold.ttf"); }
+@font-face { font-family: "Sora"; src: url("fonts/Sora-Bold.ttf"); }
+
+.root, .iw {
+    midnight: #1E1B3A;
+    midnight-2: #2A2650;
+    midnight-3: #3A3566;
+    hero-bg: #21213D;
+    side-text: #B8B4CF;
+    coral: #FF6B57;
+    coral-hover: #FF5A43;
+    coral-press: #F04A33;
+    coral-tint: #FFE8E4;
+    coral-ink: #B4302A;
+    gold: #FFC145;
+    gold-tint: #FFF1D1;
+    gold-ink: #8A5A00;
+    mint: #2BB89A;
+    mint-tint: #E2F5EF;
+    mint-ink: #13795F;
+    lilac-tint: #ECEAFB;
+    lilac-ink: #4A3FA8;
+    pink-tint: #FCE7F0;
+    pink-ink: #A3134C;
+    cream: #FAF6F2;
+    surface: #FFFFFF;
+    line: #ECE6E0;
+    line-2: #E2DBD4;
+    track: #EFEAE5;
+    muted: #6B6880;
+    ink: #1E1B3A;
+
+    -fx-font-family: "Manrope Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: ink;
+    -fx-focus-color: coral;
+    -fx-faint-focus-color: transparent;
+    -fx-accent: coral;
+}
+.root, .page-bg { -fx-background-color: cream; }
+.scroll-pane.page-bg { -fx-background-color: cream; }
+
+/* ---------- Type ---------- */
+.label { -fx-text-fill: ink; }
+.display { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 30px; }
+.h1 { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 26px; }
+.h2 { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 19px; }
+.h3 { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 16px; }
+.bold { -fx-font-family: "Manrope"; -fx-font-weight: bold; }
+.xbold { -fx-font-family: "Manrope ExtraBold"; }
+.muted { -fx-text-fill: muted; }
+.small { -fx-font-size: 12.5px; }
+.tiny { -fx-font-size: 11.5px; }
+.overline { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11px; -fx-text-fill: muted; }
+.price { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 15px; -fx-text-fill: ink; }
+.on-dark { -fx-text-fill: white; }
+.on-dark-muted { -fx-text-fill: side-text; }
+.text-mint { -fx-text-fill: mint-ink; }
+.text-coral { -fx-text-fill: coral-ink; }
+.text-gold { -fx-text-fill: gold-ink; }
+
+/* ---------- Icons (SVGPath) ---------- */
+.ico { -fx-stroke-width: 2; -fx-fill: transparent; -fx-stroke: ink; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.ico-fill { -fx-stroke: transparent; }
+.ico.muted-ico { -fx-stroke: muted; }
+.ico.white-ico { -fx-stroke: white; }
+.ico.coral-ico { -fx-stroke: coral-ink; }
+.ico.mint-ico { -fx-stroke: mint-ink; }
+.ico.gold-ico { -fx-stroke: gold-ink; }
+.ico.lilac-ico { -fx-stroke: lilac-ink; }
+.ico.pink-ico { -fx-stroke: pink-ink; }
+
+/* ---------- Buttons ---------- */
+.button {
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 0 20px;
+    -fx-min-height: 44px;
+    -fx-pref-height: 44px;
+    -fx-font-family: "Manrope ExtraBold";
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 8px;
+    -fx-background-insets: 0;
+    -fx-background-color: surface;
+    -fx-text-fill: ink;
+}
+.button:focused, .toggle-button:focused { -fx-background-insets: 0; }
+.button:focus-visible, .toggle-button:focus-visible { -fx-effect: dropshadow(three-pass-box, rgba(255,107,87,0.95), 5, 0.7, 0, 0); }
+
+.btn-primary { -fx-background-color: coral; -fx-text-fill: midnight; }
+.btn-primary:hover { -fx-background-color: coral-hover; }
+.btn-primary:pressed { -fx-background-color: coral-press; }
+.btn-primary .ico { -fx-stroke: midnight; }
+
+.btn-dark { -fx-background-color: midnight; -fx-text-fill: white; }
+.btn-dark:hover { -fx-background-color: midnight-2; }
+.btn-dark .ico { -fx-stroke: white; }
+
+.btn-ghost { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-text-fill: ink; }
+.btn-ghost:hover { -fx-background-color: cream; -fx-border-color: muted; }
+
+.btn-on-dark { -fx-background-color: rgba(255,255,255,0.10); -fx-text-fill: white; -fx-border-color: rgba(255,255,255,0.28); -fx-border-width: 1.5px; }
+.btn-on-dark:hover { -fx-background-color: rgba(255,255,255,0.18); }
+.btn-on-dark .ico { -fx-stroke: white; }
+
+.btn-gold { -fx-background-color: gold-tint; -fx-text-fill: gold-ink; }
+.btn-gold:hover { -fx-background-color: #FFE7AE; }
+.btn-gold .ico { -fx-stroke: gold-ink; }
+
+.btn-mint { -fx-background-color: mint-tint; -fx-text-fill: mint-ink; }
+.btn-mint:hover { -fx-background-color: #CDEEE3; }
+.btn-mint .ico { -fx-stroke: mint-ink; }
+
+.btn-icon { -fx-padding: 0; -fx-min-width: 44px; -fx-pref-width: 44px; -fx-max-width: 44px; }
+.btn-sm { -fx-min-height: 36px; -fx-pref-height: 36px; -fx-padding: 0 14px; -fx-font-size: 13px; -fx-background-radius: 10px; -fx-border-radius: 10px; }
+.btn-sm.btn-icon { -fx-min-width: 36px; -fx-pref-width: 36px; -fx-max-width: 36px; -fx-padding: 0; }
+
+.link { -fx-background-color: transparent; -fx-padding: 0; -fx-min-height: 0; -fx-pref-height: -1; -fx-text-fill: coral-ink; -fx-font-family: "Manrope ExtraBold"; -fx-border-color: transparent; }
+.link:hover { -fx-underline: true; }
+.link:focused { -fx-background-color: transparent; -fx-effect: null; }
+
+/* ---------- Inputs ---------- */
+.text-field, .password-field, .date-picker > .text-field {
+    -fx-background-color: surface;
+    -fx-background-radius: 12px;
+    -fx-border-color: line-2;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 12px;
+    -fx-padding: 0 14px;
+    -fx-min-height: 46px;
+    -fx-pref-height: 46px;
+    -fx-text-fill: ink;
+    -fx-prompt-text-fill: #9A96A8;
+    -fx-highlight-fill: coral-tint;
+    -fx-highlight-text-fill: ink;
+    -fx-font-size: 14.5px;
+}
+.text-field:hover, .password-field:hover { -fx-border-color: #CFC7BF; }
+.text-field:focused, .password-field:focused {
+    -fx-border-color: coral;
+    -fx-background-color: surface;
+    -fx-background-insets: 0;
+    -fx-effect: dropshadow(gaussian, rgba(255,107,87,0.28), 0, 0, 0, 0);
+}
+.text-field.error, .text-field.error:focused { -fx-border-color: coral-ink; }
+
+.field-label { -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: ink; }
+
+.search-field { -fx-padding: 0 14px 0 40px; -fx-background-color: surface; }
+
+.date-picker { -fx-background-color: transparent; -fx-padding: 0; }
+.date-picker > .text-field { -fx-background-radius: 12 0 0 12; -fx-border-radius: 12 0 0 12; }
+.date-picker > .arrow-button { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-width: 1.5 1.5 1.5 0; -fx-background-radius: 0 12 12 0; -fx-border-radius: 0 12 12 0; -fx-padding: 0 14px; }
+.date-picker > .arrow-button > .arrow { -fx-background-color: muted; }
+
+/* ---------- Scroll panes ---------- */
+.scroll-pane, .scroll-pane > .viewport, .scroll-pane .corner { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.scroll-pane { -fx-border-width: 0; }
+.scroll-pane:focused { -fx-background-insets: 0; }
+.scroll-bar:vertical, .scroll-bar:horizontal { -fx-background-color: transparent; -fx-padding: 2px; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0; -fx-pref-height: 0; -fx-pref-width: 0; }
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-shape: " "; -fx-padding: 0; }
+.scroll-bar .track { -fx-background-color: transparent; }
+.scroll-bar .thumb { -fx-background-color: rgba(30,27,58,0.18); -fx-background-radius: 6px; }
+.scroll-bar .thumb:hover { -fx-background-color: rgba(30,27,58,0.32); }
+.scroll-bar:vertical { -fx-pref-width: 10px; }
+
+/* ---------- Sidebar ---------- */
+.sidebar { -fx-background-color: midnight; -fx-padding: 22px 16px 18px 16px; }
+.wordmark { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 22px; -fx-text-fill: white; }
+.wordmark-accent { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 22px; -fx-text-fill: coral; }
+
+.nav-item { -fx-background-color: transparent; -fx-background-radius: 12px; -fx-padding: 0 12px; -fx-min-height: 46px; -fx-pref-height: 46px; -fx-cursor: hand; -fx-spacing: 12px; -fx-alignment: center-left; }
+.nav-item .label { -fx-text-fill: side-text; -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 14.5px; }
+.nav-item .ico { -fx-stroke: side-text; }
+.nav-item:hover { -fx-background-color: midnight-2; }
+.nav-item:hover .label { -fx-text-fill: white; }
+.nav-item:hover .ico { -fx-stroke: white; }
+.nav-item.active { -fx-background-color: midnight-3; }
+.nav-item.active .label { -fx-text-fill: white; -fx-font-family: "Manrope ExtraBold"; }
+.nav-item.active .ico { -fx-stroke: coral; }
+.nav-item:focus-visible { -fx-border-color: coral; -fx-border-radius: 12px; -fx-border-width: 1.5px; }
+.nav-dot { -fx-background-color: coral; -fx-background-radius: 3px; -fx-min-width: 4px; -fx-max-width: 4px; -fx-min-height: 20px; -fx-max-height: 20px; }
+
+.badge { -fx-background-color: gold; -fx-background-radius: 10px; -fx-padding: 1px 7px; -fx-min-height: 20px; -fx-alignment: center; }
+.badge .label, .badge-text { -fx-text-fill: midnight; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11.5px; }
+
+.side-card { -fx-background-color: midnight-2; -fx-background-radius: 16px; -fx-padding: 16px; -fx-spacing: 10px; }
+.side-sep { -fx-background-color: rgba(255,255,255,0.08); -fx-min-height: 1px; -fx-max-height: 1px; }
+
+/* ---------- Top bar ---------- */
+.topbar { -fx-padding: 22px 36px 6px 36px; -fx-spacing: 14px; -fx-alignment: center-left; }
+.round-btn { -fx-background-color: surface; -fx-background-radius: 14px; -fx-min-width: 46px; -fx-min-height: 46px; -fx-pref-width: 46px; -fx-pref-height: 46px; -fx-max-width: 46px; -fx-max-height: 46px; -fx-cursor: hand; -fx-border-color: line; -fx-border-radius: 14px; -fx-padding: 0; }
+.round-btn:hover { -fx-border-color: line-2; -fx-background-color: #FFFCFA; }
+
+/* ---------- Cards & surfaces ---------- */
+.content { -fx-padding: 14px 36px 40px 36px; -fx-spacing: 28px; }
+.card { -fx-background-color: surface; -fx-background-radius: 20px; -fx-border-color: line; -fx-border-radius: 20px; -fx-border-width: 1px; }
+.card-pad { -fx-padding: 20px; }
+.wish-card { -fx-padding: 10px 10px 16px 10px; -fx-spacing: 14px; }
+.wish-card:hover { -fx-border-color: line-2; -fx-effect: dropshadow(gaussian, rgba(30,27,58,0.10), 24, 0.0, 0, 8); }
+.card-body { -fx-padding: 0 8px; -fx-spacing: 10px; }
+
+.hero-banner { -fx-background-color: hero-bg; -fx-background-radius: 24px; }
+.stat-card { -fx-padding: 18px 20px; -fx-spacing: 6px; }
+.stat-value { -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 24px; -fx-text-fill: ink; }
+
+.notice-bar { -fx-background-color: gold-tint; -fx-background-radius: 16px; -fx-padding: 14px 18px; -fx-spacing: 12px; -fx-alignment: center-left; }
+.notice-bar .label { -fx-text-fill: gold-ink; }
+.notice-bar .ico { -fx-stroke: gold-ink; }
+
+.add-tile { -fx-background-color: transparent; -fx-background-radius: 20px; -fx-border-color: line-2; -fx-border-style: segments(8, 6); -fx-border-width: 2px; -fx-border-radius: 20px; -fx-cursor: hand; -fx-alignment: center; -fx-spacing: 12px; }
+.add-tile:hover { -fx-background-color: rgba(255,107,87,0.06); -fx-border-color: coral; }
+.add-circle { -fx-background-color: coral-tint; -fx-background-radius: 30px; -fx-min-width: 56px; -fx-min-height: 56px; -fx-max-width: 56px; -fx-max-height: 56px; -fx-alignment: center; }
+
+/* ---------- Chips ---------- */
+.chip { -fx-background-radius: 999px; -fx-padding: 5px 12px; -fx-alignment: center; }
+.chip .label, .chip-text { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 12px; }
+.chip-white { -fx-background-color: rgba(255,255,255,0.94); -fx-effect: dropshadow(gaussian, rgba(30,27,58,0.12), 6, 0, 0, 1); }
+.cat-tech .label { -fx-text-fill: lilac-ink; }
+.cat-home .label { -fx-text-fill: gold-ink; }
+.cat-books .label { -fx-text-fill: mint-ink; }
+.cat-fashion .label { -fx-text-fill: coral-ink; }
+.cat-beauty .label { -fx-text-fill: pink-ink; }
+.chip-coral { -fx-background-color: coral-tint; } .chip-coral .label { -fx-text-fill: coral-ink; }
+.chip-mint { -fx-background-color: mint-tint; } .chip-mint .label { -fx-text-fill: mint-ink; } .chip-mint .ico { -fx-stroke: mint-ink; }
+.chip-gold { -fx-background-color: gold-tint; } .chip-gold .label { -fx-text-fill: gold-ink; } .chip-gold .ico { -fx-stroke: gold-ink; }
+.chip-lilac { -fx-background-color: lilac-tint; } .chip-lilac .label { -fx-text-fill: lilac-ink; }
+.chip-dark { -fx-background-color: midnight; } .chip-dark .label { -fx-text-fill: white; } .chip-dark .ico { -fx-stroke: gold; }
+.chip-solid-mint { -fx-background-color: mint-ink; } .chip-solid-mint .label { -fx-text-fill: white; } .chip-solid-mint .ico { -fx-stroke: white; }
+.chip-outline { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-radius: 999px; } .chip-outline .label { -fx-text-fill: muted; }
+
+/* Filter chips (toggle) */
+.filter-chip { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-background-radius: 999px; -fx-border-radius: 999px; -fx-padding: 0 16px; -fx-min-height: 38px; -fx-pref-height: 38px; -fx-text-fill: ink; -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand; }
+.filter-chip:hover { -fx-border-color: muted; }
+.filter-chip:selected { -fx-background-color: midnight; -fx-border-color: midnight; -fx-text-fill: white; }
+.filter-chip:focus-visible { -fx-border-color: coral; }
+
+/* Segmented tabs */
+.segmented { -fx-background-color: #F1ECE7; -fx-background-radius: 14px; -fx-padding: 4px; -fx-spacing: 4px; }
+.segment { -fx-background-color: transparent; -fx-background-radius: 10px; -fx-min-height: 38px; -fx-pref-height: 38px; -fx-padding: 0 16px; -fx-text-fill: muted; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 13.5px; -fx-cursor: hand; }
+.segment:hover { -fx-text-fill: ink; }
+.segment:selected { -fx-background-color: surface; -fx-text-fill: ink; -fx-effect: dropshadow(gaussian, rgba(30,27,58,0.10), 6, 0, 0, 1); }
+
+/* ---------- Progress ---------- */
+.track { -fx-background-color: track; -fx-background-radius: 6px; }
+.fill-mint { -fx-background-color: mint; -fx-background-radius: 6px; }
+.fill-gold { -fx-background-color: gold; -fx-background-radius: 6px; }
+
+/* ---------- Avatars ---------- */
+.avatar-ring { -fx-background-color: white; }
+
+/* ---------- Lists ---------- */
+.list-row { -fx-background-color: transparent; -fx-background-radius: 14px; -fx-padding: 10px 12px; -fx-spacing: 12px; -fx-alignment: center-left; -fx-cursor: hand; }
+.list-row:hover { -fx-background-color: #F6F1EC; }
+.list-row.selected { -fx-background-color: midnight; }
+.list-row.selected .label { -fx-text-fill: white; }
+.list-row.selected .muted { -fx-text-fill: side-text; }
+.list-row.selected .ico { -fx-stroke: gold; }
+.list-row.selected .badge { -fx-background-color: coral; }
+
+.section-label { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11.5px; -fx-text-fill: muted; -fx-padding: 8px 12px 4px 12px; }
+
+/* ---------- Chat ---------- */
+.chat-pane { -fx-background-color: surface; -fx-background-radius: 20px; -fx-border-color: line; -fx-border-radius: 20px; }
+.chat-header { -fx-padding: 16px 20px; -fx-spacing: 14px; -fx-alignment: center-left; -fx-border-color: transparent transparent line transparent; }
+.secret-banner { -fx-background-color: midnight; -fx-padding: 9px 20px; -fx-spacing: 10px; -fx-alignment: center-left; }
+.secret-banner .label { -fx-text-fill: gold; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11.5px; }
+.secret-banner .ico { -fx-stroke: gold; }
+.bubble { -fx-padding: 11px 15px; -fx-background-radius: 18px 18px 18px 6px; -fx-background-color: #F4EFEA; }
+.bubble .label { -fx-font-size: 14px; -fx-text-fill: ink; }
+.bubble-me { -fx-background-radius: 18px 18px 6px 18px; -fx-background-color: midnight; }
+.bubble-me .label { -fx-text-fill: white; }
+.system-line { -fx-background-color: mint-tint; -fx-background-radius: 999px; -fx-padding: 6px 14px; -fx-spacing: 8px; -fx-alignment: center; }
+.system-line .label { -fx-text-fill: mint-ink; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 12px; }
+.system-line .ico { -fx-stroke: mint-ink; }
+.composer { -fx-padding: 14px 16px; -fx-spacing: 10px; -fx-alignment: center; -fx-border-color: line transparent transparent transparent; }
+.day-label { -fx-text-fill: muted; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11.5px; }
+
+/* ---------- Alerts ---------- */
+.notice-row { -fx-padding: 16px 18px; -fx-spacing: 14px; -fx-alignment: center-left; -fx-background-color: transparent; -fx-background-radius: 16px; }
+.notice-row:hover { -fx-background-color: #FBF8F5; }
+.notice-icon { -fx-background-radius: 14px; -fx-min-width: 44px; -fx-min-height: 44px; -fx-max-width: 44px; -fx-max-height: 44px; -fx-alignment: center; }
+.unread-dot { -fx-background-color: coral; -fx-background-radius: 5px; -fx-min-width: 10px; -fx-min-height: 10px; -fx-max-width: 10px; -fx-max-height: 10px; }
+.funded-hero { -fx-background-color: mint-ink; -fx-background-radius: 24px; -fx-padding: 24px; -fx-spacing: 22px; -fx-alignment: center-left; }
+
+/* ---------- Overlay ---------- */
+.scrim { -fx-background-color: rgba(20,18,40,0.55); }
+.dialog { -fx-background-color: surface; -fx-background-radius: 24px; -fx-effect: dropshadow(gaussian, rgba(10,8,30,0.35), 50, 0, 0, 18); }
+.dialog-footer { -fx-padding: 16px 24px; -fx-spacing: 10px; -fx-alignment: center-right; -fx-background-color: #FBF8F5; -fx-background-radius: 0 0 24 24; -fx-border-color: line transparent transparent transparent; }
+.amount-chip { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-background-radius: 12px; -fx-border-radius: 12px; -fx-min-height: 42px; -fx-pref-height: 42px; -fx-padding: 0 16px; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 14px; -fx-text-fill: ink; -fx-cursor: hand; }
+.amount-chip:hover { -fx-border-color: muted; }
+.amount-chip:selected { -fx-background-color: gold-tint; -fx-border-color: gold; -fx-text-fill: gold-ink; }
+.error-text { -fx-text-fill: coral-ink; -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 12.5px; }
+.catalog-tile { -fx-background-color: surface; -fx-background-radius: 18px; -fx-border-color: line; -fx-border-width: 2px; -fx-border-radius: 18px; -fx-padding: 8px 8px 12px 8px; -fx-spacing: 8px; -fx-cursor: hand; }
+.catalog-tile:hover { -fx-border-color: line-2; }
+.catalog-tile.selected { -fx-border-color: coral; -fx-background-color: #FFF8F6; }
+
+.toast { -fx-background-color: midnight; -fx-background-radius: 14px; -fx-padding: 12px 18px; -fx-spacing: 10px; -fx-alignment: center-left; -fx-effect: dropshadow(gaussian, rgba(10,8,30,0.35), 24, 0, 0, 8); }
+.toast .label { -fx-text-fill: white; -fx-font-family: "Manrope"; -fx-font-weight: bold; }
+.toast .ico { -fx-stroke: gold; }
+
+/* ---------- Sign in ---------- */
+.signin-art { -fx-background-color: hero-bg; }
+.signin-form { -fx-background-color: cream; }
+.server-box { -fx-background-color: surface; -fx-background-radius: 16px; -fx-border-color: line; -fx-border-radius: 16px; -fx-padding: 12px 14px; -fx-spacing: 10px; -fx-alignment: center-left; }
+.server-box .text-field { -fx-min-height: 36px; -fx-pref-height: 36px; -fx-background-radius: 10px; -fx-border-radius: 10px; -fx-padding: 0 10px; -fx-font-size: 13px; }
+.status-dot { -fx-background-radius: 4px; -fx-min-width: 8px; -fx-min-height: 8px; -fx-max-width: 8px; -fx-max-height: 8px; }
+.dot-ok { -fx-background-color: mint; }
+.dot-bad { -fx-background-color: coral-ink; }
+.check-box { -fx-text-fill: ink; -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 13px; -fx-cursor: hand; }
+.check-box > .box { -fx-background-color: surface; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-background-radius: 6px; -fx-border-radius: 6px; -fx-padding: 3px; }
+.check-box:selected > .box { -fx-background-color: midnight; -fx-border-color: midnight; }
+.check-box:selected > .box > .mark { -fx-background-color: white; }
+.check-box:focused > .box { -fx-border-color: coral; }
+
+.tooltip { -fx-background-color: midnight; -fx-text-fill: white; -fx-background-radius: 8px; -fx-font-family: "Manrope"; -fx-font-weight: bold; -fx-font-size: 12px; -fx-padding: 6px 10px; }
+.separator .line { -fx-border-color: line; -fx-border-width: 1 0 0 0; }
+
+/* ---------- FXML building blocks ---------- */
+/* Icon boxes: an SVGPath on a 24px grid, scaled to the box size. */
+.i14 { -fx-min-width: 14; -fx-pref-width: 14; -fx-max-width: 14; -fx-min-height: 14; -fx-pref-height: 14; -fx-max-height: 14; }
+.i16 { -fx-min-width: 16; -fx-pref-width: 16; -fx-max-width: 16; -fx-min-height: 16; -fx-pref-height: 16; -fx-max-height: 16; }
+.i18 { -fx-min-width: 18; -fx-pref-width: 18; -fx-max-width: 18; -fx-min-height: 18; -fx-pref-height: 18; -fx-max-height: 18; }
+.i20 { -fx-min-width: 20; -fx-pref-width: 20; -fx-max-width: 20; -fx-min-height: 20; -fx-pref-height: 20; -fx-max-height: 20; }
+.i22 { -fx-min-width: 22; -fx-pref-width: 22; -fx-max-width: 22; -fx-min-height: 22; -fx-pref-height: 22; -fx-max-height: 22; }
+.i26 { -fx-min-width: 26; -fx-pref-width: 26; -fx-max-width: 26; -fx-min-height: 26; -fx-pref-height: 26; -fx-max-height: 26; }
+.ico-star { -fx-fill: gold; -fx-stroke: transparent; }
+
+/* Icon tiles: a tinted rounded square behind an icon. */
+.tile { -fx-alignment: center; }
+.tile-42 { -fx-min-width: 42; -fx-max-width: 42; -fx-min-height: 42; -fx-max-height: 42; -fx-background-radius: 13.4; }
+.tile-44 { -fx-min-width: 44; -fx-max-width: 44; -fx-min-height: 44; -fx-max-height: 44; -fx-background-radius: 14.1; }
+.tile-46 { -fx-min-width: 46; -fx-max-width: 46; -fx-min-height: 46; -fx-max-height: 46; -fx-background-radius: 14.7; }
+.tile-48 { -fx-min-width: 48; -fx-max-width: 48; -fx-min-height: 48; -fx-max-height: 48; -fx-background-radius: 15.4; }
+.tile-coral { -fx-background-color: coral-tint; }
+.tile-mint { -fx-background-color: mint-tint; }
+.tile-gold { -fx-background-color: gold-tint; }
+.tile-lilac { -fx-background-color: lilac-tint; }
+
+/* Avatars: a Circle (fill set per person) and the initial. */
+.avatar-initial { -fx-text-fill: white; -fx-font-family: "Manrope ExtraBold"; }
+.ring { -fx-fill: white; }
+.ring-gold { -fx-fill: gold; }
+.ring-mint { -fx-fill: mint-ink; }
+
+/* Chips with an icon, and the "for Sara" chip with an avatar. */
+.ichip { -fx-spacing: 6px; }
+.chip-for { -fx-spacing: 6px; }
+.chip-hero { -fx-background-color: rgba(255,193,69,0.14); }
+.chip-hero .label { -fx-text-fill: gold; }
+.chip-hero .ico { -fx-stroke: gold; }
+.clickable { -fx-cursor: hand; }
+
+/* Big two-tone headlines (Text nodes in a TextFlow). */
+.headline { -fx-fill: white; -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 30px; }
+.headline-gold { -fx-fill: gold; -fx-font-family: "Sora"; -fx-font-weight: bold; -fx-font-size: 30px; }
+
+.track-dark { -fx-background-color: rgba(255,255,255,0.16); }
+.secret-banner .label.banner-pct { -fx-text-fill: white; }
+.overline.overline-gold { -fx-text-fill: gold; }
+.amount-field { -fx-padding: 0 14px 0 52px; -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 16px; }
+.pick-tick { -fx-background-color: coral; -fx-background-radius: 14px; -fx-min-width: 28; -fx-max-width: 28; -fx-min-height: 28; -fx-max-height: 28; -fx-alignment: center; }
+.media-tint { -fx-background-color: track; }
+
+/* ---------- Spec additions: remove friend, video message, edit wish ---------- */
+.btn-danger { -fx-background-color: coral-ink; -fx-text-fill: white; }
+.btn-danger:hover { -fx-background-color: #9A2620; }
+.btn-danger .ico { -fx-stroke: white; }
+.btn-ghost.btn-quiet .ico { -fx-stroke: muted; }
+.btn-ghost.btn-quiet { -fx-text-fill: muted; }
+.btn-ghost.btn-quiet:hover { -fx-text-fill: coral-ink; -fx-border-color: coral; }
+.btn-ghost.btn-quiet:hover .ico { -fx-stroke: coral-ink; }
+
+.video-slot { -fx-cursor: hand; }
+.video-shade { -fx-background-color: linear-gradient(to bottom, rgba(14,12,34,0.05), rgba(14,12,34,0.55)); -fx-background-radius: 16px; }
+.play-btn { -fx-background-color: white; -fx-background-radius: 999px; -fx-effect: dropshadow(gaussian, rgba(10,8,30,0.35), 14, 0, 0, 3); }
+.play-btn .ico { -fx-fill: coral-ink; -fx-stroke: transparent; }
+.video-slot:hover .play-btn { -fx-background-color: gold; }
+.video-slot:hover .play-btn .ico { -fx-fill: midnight; }
+.chip-video { -fx-background-color: rgba(14,12,34,0.72); }
+.chip-video .label { -fx-text-fill: white; }
+.chip-video .ico { -fx-stroke: gold; }
+
+.note-text { -fx-text-fill: ink; -fx-font-family: "Manrope Bold"; }
+.quote-tile { -fx-background-color: gold-tint; -fx-background-radius: 12px; -fx-padding: 8px 12px; -fx-spacing: 8px; -fx-alignment: center-left; }
+.quote-tile .ico { -fx-stroke: gold-ink; }
+.quote-tile .label { -fx-text-fill: gold-ink; }
+.empty-card { -fx-alignment: center; -fx-spacing: 12px; -fx-padding: 48px 32px; }
+
+/* ---------- Server admin additions (appended for the server project) ---------- */
+
+/* Green "Start server" button. */
+.btn-start { -fx-background-color: mint; -fx-text-fill: midnight; }
+.btn-start:hover { -fx-background-color: #25A388; }
+.btn-start:pressed { -fx-background-color: #1F8F77; }
+.btn-start .ico { -fx-stroke: midnight; }
+
+/* TableView in the theme look (apply to every table with styleClass "data-table"). */
+.data-table { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-table-cell-border-color: transparent; }
+.data-table:focused { -fx-background-color: transparent; -fx-background-insets: 0; }
+.data-table .column-header-background { -fx-background-color: transparent; -fx-border-color: transparent transparent line transparent; -fx-pref-height: 40px; }
+.data-table .column-header, .data-table .filler { -fx-background-color: transparent; -fx-border-color: transparent; -fx-size: 40px; -fx-padding: 0 0 0 10px; }
+.data-table .column-header .label { -fx-font-family: "Manrope ExtraBold"; -fx-font-size: 11.5px; -fx-text-fill: muted; -fx-alignment: center-left; }
+.data-table .table-row-cell { -fx-background-color: transparent; -fx-border-color: transparent transparent line transparent; -fx-cell-size: 52px; }
+.data-table .table-row-cell:empty { -fx-border-color: transparent; }
+.data-table .table-row-cell:hover { -fx-background-color: #FBF8F5; }
+.data-table .table-row-cell:selected { -fx-background-color: lilac-tint; }
+.data-table .table-cell { -fx-padding: 0 12px; -fx-alignment: center-left; -fx-text-fill: ink; -fx-border-color: transparent; }
+.data-table .table-row-cell:selected .table-cell { -fx-text-fill: ink; }
+
+/* ComboBox and TextArea in the same look as .text-field. */
+.field-combo { -fx-background-color: surface; -fx-background-radius: 12px; -fx-background-insets: 0; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-min-height: 46px; -fx-pref-height: 46px; -fx-font-size: 14.5px; }
+.field-combo:focused { -fx-border-color: coral; -fx-background-insets: 0; }
+.field-combo > .list-cell { -fx-padding: 0 0 0 14px; -fx-text-fill: ink; -fx-background-color: transparent; }
+.field-combo > .arrow-button { -fx-background-color: transparent; -fx-padding: 0 14px 0 0; }
+.field-combo > .arrow-button > .arrow { -fx-background-color: muted; }
+.field-area { -fx-background-color: surface; -fx-background-radius: 12px; -fx-background-insets: 0; -fx-border-color: line-2; -fx-border-width: 1.5px; -fx-border-radius: 12px; -fx-padding: 0; -fx-font-size: 14.5px; -fx-text-fill: ink; -fx-highlight-fill: coral-tint; -fx-highlight-text-fill: ink; }
+.field-area:focused { -fx-border-color: coral; -fx-background-insets: 0; }
+.field-area .content { -fx-background-color: transparent; -fx-padding: 8px 10px; }
+
+/* Dark log card on the Logs page. */
+.log-card { -fx-background-color: hero-bg; -fx-background-radius: 20px; -fx-padding: 18px 20px 20px 20px; -fx-spacing: 14px; }
+.log-card .check-box { -fx-text-fill: white; }
+.log-area { -fx-font-family: "Monospaced"; -fx-font-size: 13px; -fx-text-fill: #D9D6EE; -fx-text-inner-color: #D9D6EE; -fx-control-inner-background: #17152D; -fx-background-color: #17152D; -fx-background-radius: 14px; -fx-background-insets: 0; -fx-border-color: transparent; -fx-padding: 0; }
+.log-area:focused { -fx-background-color: #17152D; -fx-background-insets: 0; -fx-border-color: transparent; }
+.log-area .content { -fx-background-color: #17152D; -fx-background-radius: 14px; -fx-padding: 12px 14px; }
