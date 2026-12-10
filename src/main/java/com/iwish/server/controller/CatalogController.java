@@ -1,9 +1,7 @@
 package com.iwish.server.controller;
 
-import com.iwish.server.db.CatalogDao;
 import com.iwish.server.model.CatalogEntry;
 import com.iwish.server.ui.Fx;
-import com.iwish.server.util.ServerLog;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -22,7 +20,6 @@ import javafx.scene.layout.HBox;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.sql.SQLException;
 import java.util.List;
 
 /** S06 Catalog manager -> Catalog.fxml */
@@ -46,7 +43,9 @@ public class CatalogController extends ServerPageController {
     @FXML private Button saveButton;
     @FXML private Button clearButton;
 
-    private final CatalogDao catalogDao = new CatalogDao();
+    // The catalog data access belongs to the catalog card (Ahmed). Until its DAO is in this
+    // screen stays unconnected: it shows an empty table and says so, and it never guesses at a
+    // data source of its own.
     private int editingId; // 0 = adding a new item
 
     @FXML
@@ -126,10 +125,8 @@ public class CatalogController extends ServerPageController {
 
     @Override
     public void refresh() {
-        Fx.async(catalogDao::findAll, this::show, error -> {
-            ServerLog.error("Catalog: " + error.getMessage());
-            showFormError("Could not load the catalog: " + error.getMessage());
-        });
+        show(List.of());
+        catalogTable.setPlaceholder(placeholder("The catalog is not connected yet"));
     }
 
     private void show(List<CatalogEntry> items) {
@@ -195,63 +192,14 @@ public class CatalogController extends ServerPageController {
             return;
         }
 
-        hideFormError();
-        CatalogEntry item = new CatalogEntry(editingId, name, description.isEmpty() ? null : description, category, price);
-        boolean adding = editingId == 0;
-        saveButton.setDisable(true);
-        Fx.async(() -> {
-            if (adding) {
-                catalogDao.insert(item);
-            } else {
-                catalogDao.update(item);
-            }
-            return catalogDao.findAll();
-        }, items -> {
-            saveButton.setDisable(false);
-            ServerLog.info("Catalog: " + (adding ? "added " : "updated ") + "'" + name + "' (" + category + ", " + Fx.money(price) + ")");
-            show(items);
-            clearForm();
-        }, error -> {
-            saveButton.setDisable(false);
-            ServerLog.error("Catalog save failed: " + error.getMessage());
-            showFormError("Could not save: " + error.getMessage());
-        });
+        // No DAO here yet: the catalog card (Ahmed) owns the data access.
+        showFormError("The catalog is not connected yet, so nothing can be saved.");
     }
 
     // ---------- delete ----------
 
     private void confirmDelete(CatalogEntry item) {
-        if (!Fx.confirm("Delete '" + item.name() + "'?", "This removes the item from the catalog.", "Delete")) {
-            return;
-        }
-        Fx.async(() -> {
-            try {
-                catalogDao.delete(item.id());
-                return null;
-            } catch (SQLException e) {
-                if ("23503".equals(e.getSQLState())) {
-                    int wishes = catalogDao.countWishes(item.id());
-                    return "'" + item.name() + "' cannot be deleted because "
-                            + (wishes == 1 ? "1 wish uses it." : wishes + " wishes use it.")
-                            + " Remove those wishes first.";
-                }
-                throw e;
-            }
-        }, blocked -> {
-            if (blocked != null) {
-                ServerLog.warn("Catalog: delete blocked for '" + item.name() + "' (used by wishes)");
-                Fx.showInfo("This item is in use", blocked);
-                return;
-            }
-            ServerLog.info("Catalog: deleted '" + item.name() + "'");
-            if (editingId == item.id()) {
-                clearForm();
-            }
-            refresh();
-        }, error -> {
-            ServerLog.error("Catalog delete failed: " + error.getMessage());
-            Fx.showError("Could not delete the item", String.valueOf(error.getMessage()));
-        });
+        // Unreachable while the catalog screen is unconnected: the table is always empty.
     }
 
     private void showFormError(String message) {

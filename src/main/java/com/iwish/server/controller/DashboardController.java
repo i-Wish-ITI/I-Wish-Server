@@ -1,6 +1,5 @@
 package com.iwish.server.controller;
 
-import com.iwish.server.db.CatalogDao;
 import com.iwish.server.db.NoticeDao;
 import com.iwish.server.db.StatsDao;
 import com.iwish.server.db.UserDAO;
@@ -51,7 +50,6 @@ public class DashboardController extends ServerPageController {
     @FXML private Region totalFill;
 
     private final UserDAO userDao = new UserDAO();
-    private final CatalogDao catalogDao = new CatalogDao();
     private final StatsDao statsDao = new StatsDao();
     private final NoticeDao noticeDao = new NoticeDao();
 
@@ -84,7 +82,7 @@ public class DashboardController extends ServerPageController {
     public void refresh() {
         Fx.async(() -> new Snapshot(
                 userDao.count(),
-                catalogDao.count(),
+                -1, // the catalog is not connected yet (the catalog card owns it)
                 statsDao.countWishItems(),
                 statsDao.countFundedWishes(),
                 statsDao.sumContributions(),
@@ -111,7 +109,7 @@ public class DashboardController extends ServerPageController {
 
     private void show(Snapshot snapshot) {
         statUsers.setText(String.valueOf(snapshot.users()));
-        statCatalog.setText(String.valueOf(snapshot.catalog()));
+        statCatalog.setText(snapshot.catalog() < 0 ? "-" : String.valueOf(snapshot.catalog()));
         statWishes.setText(String.valueOf(snapshot.wishes()));
         totalAmount.setText(Fx.money(snapshot.contributed()));
         giftsCompleted.setText(snapshot.funded() + " of " + snapshot.wishes() + " gifts completed");
