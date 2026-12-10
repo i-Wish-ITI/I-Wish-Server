@@ -1,6 +1,5 @@
 package com.iwish.server.net;
 
-import com.iwish.server.util.Json;
 import com.iwish.server.util.ServerLog;
 
 import java.io.BufferedReader;
@@ -12,20 +11,33 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * One connected client (Server core card, step 2 of 5).
+ * One connected client (Server core card, step 3 of 5).
  *
  * <p>Owns the socket, one reader thread named {@code iwish-client-<n>}, and the only method that
- * writes to that socket ({@link #send(String)}). The accept thread in {@link SocketServerService}
- * never reads or writes itself: it creates one handler per accepted socket and starts it.</p>
+ * writes to that socket ({@link #send(String)}). Every line the client sends goes to the shared
+ * {@link RequestRouter}; the router decides what the answer is.</p>
  *
- * <p>The protocol is one JSON object per line, UTF-8 (see {@link Json}). Until the router arrives
- * in step 3 this handler answers only PING, so the read loop can be proven end to end.</p>
+ * <p>The session lives here too: {@link #userId()} is set by the LOGIN handler and cleared by
+ * LOGOUT. A userId inside a request is ignored, always.</p>
  */
 public final class ClientHandler {
+
+    /** A connection that sends nothing for this long is dropped; clients keep it alive with PING. */
+    private static final int KEEPALIVE_TIMEOUT_MS = 30_000;
+
+    /** Every connection shares one router. The types are registered once, when the class loads. */
+    private static final RequestRouter ROUTER = createRouter();
+
+    private static RequestRouter createRouter() {
+        RequestRouter router = new RequestRouter();
+        // PING needs no data and no user: it only keeps an idle connection alive.
+        router.register("PING", (request, client) -> Protocol.ok(request.id(), new LinkedHashMap<>()));
+        // LOGIN and LOGOUT are registered here by the next part of this card, with the auth handler.
+        return router;
+    }
 
     private final Socket socket;
     private final SocketServerService service;
@@ -34,6 +46,9 @@ public final class ClientHandler {
     private final Thread thread;
     private final AtomicBoolean closed = new AtomicBoolean();
 
+    /** The signed-in user on this connection, or null before LOGIN. */
+    private volatile Integer userId;
+
     ClientHandler(Socket socket, SocketServerService service, int number) throws IOException {
         this.socket = socket;
         this.service = service;
@@ -41,6 +56,7 @@ public final class ClientHandler {
         this.out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
         this.thread = new Thread(this::readLoop, "iwish-client-" + number);
         this.thread.setDaemon(true);
+        socket.setSoTimeout(KEEPALIVE_TIMEOUT_MS);
     }
 
     /** Called by the accept loop, on the accept thread, only to start the reader. */
@@ -51,6 +67,17 @@ public final class ClientHandler {
     /** The reader thread, so the service can join it when the server stops. */
     Thread thread() {
         return thread;
+    }
+
+    // ---------- the session ----------
+
+    /** The signed-in user on this connection, or null. Set by the LOGIN handler only. */
+    public Integer userId() {
+        return userId;
+    }
+
+    public void setUserId(Integer userId) {
+        this.userId = userId;
     }
 
     // ---------- reading ----------
@@ -67,7 +94,7 @@ public final class ClientHandler {
             }
             close("client closed"); // readLine returned null: the client closed the socket
         } catch (SocketTimeoutException e) {
-            close("timeout"); // no read timeout is set yet, but the loop is ready for one
+            close("timeout"); // nothing arrived for KEEPALIVE_TIMEOUT_MS
         } catch (IOException e) {
             close(isOpen() ? "error" : "stopped");
         } catch (RuntimeException e) {
@@ -76,40 +103,9 @@ public final class ClientHandler {
         }
     }
 
-    /**
-     * Answers one line. Step 3 replaces this method with the RequestRouter: it will look up a
-     * handler by "type" instead of these two cases.
-     */
+    /** Step 3: the router decides everything. This method only hands the line over. */
     private void handle(String line) {
-        Map<String, Object> request;
-        try {
-            request = Json.read(line);
-        } catch (Json.JsonException e) {
-            send(error(null, "BAD_REQUEST", "bad json"));
-            return;
-        }
-
-        Object id = request.get("id");
-        if ("PING".equals(request.get("type"))) {
-            Map<String, Object> reply = new LinkedHashMap<>();
-            reply.put("id", id);
-            reply.put("status", "OK");
-            reply.put("data", new LinkedHashMap<>());
-            send(Json.write(reply));
-        } else {
-            send(error(id, "UNKNOWN_COMMAND", "not routed yet"));
-        }
-    }
-
-    private static String error(Object id, String code, String message) {
-        Map<String, Object> reply = new LinkedHashMap<>();
-        if (id != null) {
-            reply.put("id", id);
-        }
-        reply.put("status", "ERROR");
-        reply.put("code", code);
-        reply.put("message", message);
-        return Json.write(reply);
+        send(ROUTER.route(line, this));
     }
 
     // ---------- writing ----------
