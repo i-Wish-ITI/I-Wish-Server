@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Read-only access to users for the admin window. */
-public class UserDao {
+public class UserAdminDao {
 
     private static final String SELECT_WITH_WISHES =
             "SELECT u.id, u.full_name, u.email, u.birthday, u.created_at, COUNT(w.id) AS wish_count "

@@ -3,7 +3,7 @@ package com.iwish.server.controller;
 import com.iwish.server.db.CatalogDao;
 import com.iwish.server.db.NoticeDao;
 import com.iwish.server.db.StatsDao;
-import com.iwish.server.db.UserDao;
+import com.iwish.server.db.UserAdminDao;
 import com.iwish.server.model.NoticeRow;
 import com.iwish.server.net.ServerContext;
 import com.iwish.server.net.ServerService;
@@ -50,7 +50,7 @@ public class DashboardController extends ServerPageController {
     @FXML private StackPane totalTrack;
     @FXML private Region totalFill;
 
-    private final UserDao userDao = new UserDao();
+    private final UserAdminDao userDao = new UserAdminDao();
     private final CatalogDao catalogDao = new CatalogDao();
     private final StatsDao statsDao = new StatsDao();
     private final NoticeDao noticeDao = new NoticeDao();

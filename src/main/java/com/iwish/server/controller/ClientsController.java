@@ -1,6 +1,6 @@
 package com.iwish.server.controller;
 
-import com.iwish.server.db.UserDao;
+import com.iwish.server.db.UserAdminDao;
 import com.iwish.server.model.UserSummary;
 import com.iwish.server.net.ClientInfo;
 import com.iwish.server.net.ServerContext;
@@ -63,7 +63,7 @@ public class ClientsController extends ServerPageController {
     @FXML private Label detailWishes;
     @FXML private Button closeDetailButton;
 
-    private final UserDao userDao = new UserDao();
+    private final UserAdminDao userDao = new UserAdminDao();
     private final PauseTransition searchDelay = new PauseTransition(Duration.millis(250));
     private int selectedUserId = -1;
     private int searchRun;
