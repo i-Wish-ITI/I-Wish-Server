@@ -12,8 +12,7 @@ public class ServerApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        // Server core card: install the real server here, before the window opens, for example
-        // ServerContext.install(new SocketServerService());
+        Db.init();
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("fxml/ServerShell.fxml"));
         Parent root = loader.load();

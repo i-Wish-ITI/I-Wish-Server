@@ -1,157 +1,75 @@
 package com.iwish.server.db;
 
-import com.iwish.server.util.ServerLog;
-
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.sql.Statement;
 
 /**
- * Embedded Derby database for the server project. Clients never touch it.
- *
- * Call Db.init() once at start-up, never on the JavaFX thread. It is safe to call more than once.
+ * Opens the embedded Derby database in data/iwishdb.
+ * The first time the server starts it creates the tables and the seed data.
  */
-public final class Db {
+public class Db {
 
-    public static final String URL = "jdbc:derby:database/iwishDB;create=true";
-    private static final String SCHEMA_RESOURCE = "/sql/schema.sql";
-    private static final String SEED_RESOURCE = "/sql/seed.sql";
+    private static final String URL = "jdbc:derby:data/iwishdb;create=true";
 
-    private static boolean ready;
-
-    private Db() {
-    }
-
-    public static Connection getConnection() throws SQLException {
+    public static Connection connect() throws SQLException {
         return DriverManager.getConnection(URL);
     }
 
-    /** Creates the tables from schema.sql and loads seed.sql, but only the first time (no USERS table yet). */
-    public static synchronized void init() throws SQLException {
-        if (ready) {
-            return;
-        }
-        try {
-            Files.createDirectories(Path.of("database"));
-        } catch (IOException e) {
-            throw new SQLException("Cannot create the database folder: " + e.getMessage(), e);
-        }
-        // Keep derby.log inside the database folder instead of the project root.
-        System.setProperty("derby.stream.error.file", "database/derby.log");
-
-        try (Connection con = getConnection()) {
-            if (!tableExists(con, "USERS")) {
-                ServerLog.info("Database is new: creating tables and loading seed data");
-                con.setAutoCommit(false);
-                try {
-                    runScript(con, SCHEMA_RESOURCE);
-                    runScript(con, SEED_RESOURCE);
-                    con.commit();
-                } catch (SQLException | RuntimeException e) {
-                    con.rollback();
-                    throw e;
-                }
-                ServerLog.info("Database ready (schema and seed loaded)");
-            } else {
-                ServerLog.info("Database ready (existing data)");
+    // Call once when the server starts
+    public static void init() throws SQLException, IOException {
+        try (Connection con = connect()) {
+            if (tableExists(con, "USERS")) {
+                return;
+            }
+            con.setAutoCommit(false);
+            try {
+                runScript(con, "/db/schema.sql");
+                runScript(con, "/db/seed.sql");
+                con.commit();
+            } catch (SQLException | IOException e) {
+                con.rollback();
+                throw e;
             }
         }
-        ready = true;
     }
 
-    /** Stops embedded Derby cleanly. Call when the application closes. */
-    public static synchronized void shutdown() {
+    // Call when the server stops
+    public static void shutdown() {
         try {
             DriverManager.getConnection("jdbc:derby:;shutdown=true");
         } catch (SQLException e) {
-            // Derby always reports a normal shutdown as an exception (state XJ015 or 08006).
+            // Derby always throws XJ015 when it shuts down normally
         }
-        ready = false;
-    }
-
-    /** True when the SQL state means a foreign key blocked a delete or insert. */
-    public static boolean isForeignKeyViolation(SQLException e) {
-        return "23503".equals(e.getSQLState());
-    }
-
-    public static boolean isUniqueViolation(SQLException e) {
-        return "23505".equals(e.getSQLState());
     }
 
     private static boolean tableExists(Connection con, String table) throws SQLException {
-        DatabaseMetaData meta = con.getMetaData();
-        try (ResultSet rs = meta.getTables(null, "APP", table, new String[]{"TABLE"})) {
+        try (ResultSet rs = con.getMetaData().getTables(null, "APP", table, null)) {
             return rs.next();
         }
     }
 
-    private static void runScript(Connection con, String resource) throws SQLException {
-        String script = readResource(resource);
-        for (String sql : splitStatements(script)) {
-            try (PreparedStatement ps = con.prepareStatement(sql)) {
-                ps.execute();
-            }
-        }
-    }
-
-    private static String readResource(String resource) throws SQLException {
-        try (InputStream in = Db.class.getResourceAsStream(resource)) {
+    // JDBC runs one statement at a time, so the file is split on ";"
+    // (none of our SQL has a ";" inside a text value)
+    private static void runScript(Connection con, String path) throws SQLException, IOException {
+        String sql;
+        try (InputStream in = Db.class.getResourceAsStream(path)) {
             if (in == null) {
-                throw new SQLException("Missing resource " + resource
-                        + " (put it in src/main/resources/sql/)");
+                throw new IOException("Missing " + path);
             }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                return reader.lines().collect(Collectors.joining("\n"));
-            }
-        } catch (IOException e) {
-            throw new SQLException("Cannot read " + resource + ": " + e.getMessage(), e);
+            sql = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-    }
-
-    /** Splits a script on ';' outside quotes and drops "-- comment" lines. */
-    static List<String> splitStatements(String script) {
-        List<String> statements = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        boolean inQuote = false;
-        for (int i = 0; i < script.length(); i++) {
-            char c = script.charAt(i);
-            if (!inQuote && c == '-' && i + 1 < script.length() && script.charAt(i + 1) == '-') {
-                while (i < script.length() && script.charAt(i) != '\n') {
-                    i++;
+        try (Statement st = con.createStatement()) {
+            for (String part : sql.split(";")) {
+                if (!part.isBlank()) {
+                    st.executeUpdate(part);
                 }
-                continue;
-            }
-            if (c == '\'') {
-                inQuote = !inQuote;
-            }
-            if (c == ';' && !inQuote) {
-                addIfNotBlank(statements, current);
-            } else {
-                current.append(c);
             }
         }
-        addIfNotBlank(statements, current);
-        return statements;
-    }
-
-    private static void addIfNotBlank(List<String> statements, StringBuilder current) {
-        String sql = current.toString().trim();
-        if (!sql.isEmpty()) {
-            statements.add(sql);
-        }
-        current.setLength(0);
     }
 }
