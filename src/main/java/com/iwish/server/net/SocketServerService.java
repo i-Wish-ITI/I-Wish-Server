@@ -13,17 +13,17 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The real socket server behind the Start and Stop buttons (Server core card, step 1 of 5).
+ * The real socket server behind the Start and Stop buttons (Server core card, step 2 of 5).
  *
  * <p>Opens one {@link ServerSocket} on port 5005 and accepts connections on a single daemon thread
- * named {@code iwish-accept}. A client can connect and disconnect; nothing is answered yet, because
- * routing is the next step.</p>
+ * named {@code iwish-accept}. Every accepted socket becomes a {@link ClientHandler} with its own
+ * reader thread; the accept thread itself never reads or writes.</p>
  *
  * <p>start() and stop() are called from a background task by the admin window, so they never touch
- * JavaFX and never block the caller for long. No exception escapes into the UI: a failure is logged
- * as one clear line and reported through the return value or the thrown IllegalStateException.</p>
+ * JavaFX and never block the caller for long. No exception escapes into the UI.</p>
  */
 public final class SocketServerService implements ServerService {
 
@@ -33,11 +33,14 @@ public final class SocketServerService implements ServerService {
     /** How many pending connections the operating system may queue. */
     private static final int BACKLOG = 50;
 
-    /** How long stop() waits for the accept thread to finish. */
+    /** How long stop() waits for one thread to finish. */
     private static final long JOIN_TIMEOUT_MS = 2000;
 
-    /** Open sockets, so stop() can close every one of them. Guarded by the set itself. */
-    private final Set<Socket> sockets = Collections.synchronizedSet(new LinkedHashSet<>());
+    /** The live handlers, so stop() can close every one of them. Guarded by the set itself. */
+    private final Set<ClientHandler> clients = Collections.synchronizedSet(new LinkedHashSet<>());
+
+    /** Only used to name the reader threads iwish-client-1, iwish-client-2, ... */
+    private final AtomicInteger clientNumber = new AtomicInteger();
 
     private final int configuredPort;
 
@@ -111,22 +114,15 @@ public final class SocketServerService implements ServerService {
         }
 
         running = false;
-        closeQuietly(serverSocket); // this is what makes the accept loop exit
+        List<ClientHandler> closing = closeEveryClient(); // first the clients, so nobody is left hanging
+        closeQuietly(serverSocket); // then the port, which makes the accept loop exit
         serverSocket = null;
-        closeEveryClient();
         startedAt = null;
 
-        Thread thread = acceptThread;
+        joinThread(acceptThread, "accept");
         acceptThread = null;
-        if (thread != null && thread != Thread.currentThread()) {
-            try {
-                thread.join(JOIN_TIMEOUT_MS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            if (thread.isAlive()) {
-                ServerLog.warn("Accept thread did not stop within " + JOIN_TIMEOUT_MS + " ms");
-            }
+        for (ClientHandler handler : closing) {
+            joinThread(handler.thread(), "client");
         }
 
         ServerLog.info("Server stopped");
@@ -134,15 +130,16 @@ public final class SocketServerService implements ServerService {
 
     // ---------- the accept loop ----------
 
-    /** Runs on the "iwish-accept" thread: one socket at a time, nothing else. */
+    /** Runs on the "iwish-accept" thread: accepts a socket, hands it to a handler, repeats. */
     private void acceptLoop() {
         while (running) {
             try {
-                Socket client = serverSocket.accept();
-                client.setTcpNoDelay(true);
-                sockets.add(client);
-                ServerLog.info("Client connected from "
-                        + client.getInetAddress().getHostAddress() + ":" + client.getPort());
+                Socket socket = serverSocket.accept();
+                socket.setTcpNoDelay(true);
+                ClientHandler handler = new ClientHandler(socket, this, clientNumber.incrementAndGet());
+                clients.add(handler);
+                ServerLog.info("Client connected from " + handler.remoteIp() + ":" + handler.remotePort());
+                handler.start();
             } catch (SocketException e) {
                 if (!running) {
                     return; // stop() closed the server socket, this is the normal way out
@@ -171,29 +168,39 @@ public final class SocketServerService implements ServerService {
         }
     }
 
-    private void closeEveryClient() {
-        List<Socket> copy;
-        synchronized (sockets) {
-            copy = new ArrayList<>(sockets);
-            sockets.clear();
+    /** Called by a handler that closed itself, so the set does not grow forever. */
+    void forget(ClientHandler handler) {
+        clients.remove(handler);
+    }
+
+    /** Closes every live handler and returns them, so stop() can join their threads afterwards. */
+    private List<ClientHandler> closeEveryClient() {
+        List<ClientHandler> copy;
+        synchronized (clients) {
+            copy = new ArrayList<>(clients);
+            clients.clear();
         }
-        for (Socket socket : copy) {
-            closeQuietly(socket);
+        for (ClientHandler handler : copy) {
+            handler.close("stopped");
+        }
+        return copy;
+    }
+
+    private static void joinThread(Thread thread, String name) {
+        if (thread == null || thread == Thread.currentThread()) {
+            return;
+        }
+        try {
+            thread.join(JOIN_TIMEOUT_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (thread.isAlive()) {
+            ServerLog.warn("The " + name + " thread did not stop within " + JOIN_TIMEOUT_MS + " ms");
         }
     }
 
     private static void closeQuietly(ServerSocket socket) {
-        if (socket == null) {
-            return;
-        }
-        try {
-            socket.close();
-        } catch (IOException ignored) {
-            // closing is best effort
-        }
-    }
-
-    private static void closeQuietly(Socket socket) {
         if (socket == null) {
             return;
         }
