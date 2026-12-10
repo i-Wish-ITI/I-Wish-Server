@@ -1,6 +1,7 @@
 package com.iwish.server.model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class User {
 
@@ -12,6 +13,7 @@ public class User {
     private LocalDate birthday;
     private String avatar;
     private int showOnline; // 1 = show when online, 0 = hide (same as the column)
+    private LocalDateTime createdAt;
 
     public User() {
     }
@@ -47,6 +49,9 @@ public class User {
 
     public int getShowOnline() { return showOnline; }
     public void setShowOnline(int showOnline) { this.showOnline = showOnline; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     @Override
     public String toString() {
