@@ -76,6 +76,7 @@ public final class Protocol {
     public static final String NOT_SIGNED_IN = "NOT_SIGNED_IN";
     public static final String UNKNOWN_REQUEST = "UNKNOWN_REQUEST";
     public static final String INVALID_DATA = "INVALID_DATA";
+    public static final String SERVER_ERROR = "SERVER_ERROR"; // the server failed, not the client
     // account (Mazen)
     public static final String EMAIL_EXISTS = "EMAIL_EXISTS";
     public static final String BAD_CREDENTIALS = "BAD_CREDENTIALS";
