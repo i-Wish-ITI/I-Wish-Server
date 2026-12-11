@@ -190,7 +190,9 @@ public final class SocketServerService implements ServerService {
             copy = new ArrayList<>(clients);
             clients.clear();
         }
+        String stopping = Message.push(Protocol.SERVER_STOPPING, null).toLine();
         for (ClientHandler handler : copy) {
+            handler.send(stopping); // tell the client why, before closing (PROTOCOL.md)
             handler.close("stopped");
         }
         return copy;
@@ -301,6 +303,7 @@ public final class SocketServerService implements ServerService {
         for (ClientHandler handler : online.values()) {
             if (username.equals(handler.username())) {
                 ServerLog.info("Kicking " + username + " from " + handler.remoteIp());
+                handler.send(Message.push(Protocol.KICKED, null).toLine());
                 handler.close("kicked");
                 return;
             }
