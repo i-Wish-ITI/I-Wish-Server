@@ -1,5 +1,6 @@
 package com.iwish.server.net;
 
+import com.iwish.server.handler.AuthHandler;
 import com.iwish.server.util.ServerLog;
 
 import java.io.BufferedReader;
@@ -38,7 +39,7 @@ public final class ClientHandler {
         router.register(Protocol.PING, (request, client) -> Message.ok(
                 request.getId() == null ? 0 : request.getId(),
                 new LinkedHashMap<>()).toLine());
-        // LOGIN and LOGOUT are registered here by the next part of this card, with the auth handler.
+        new AuthHandler().registerAll(router);
         return router;
     }
 
@@ -99,11 +100,17 @@ public final class ClientHandler {
      * Called by the LOGIN handler once the password checks out. From here on the connection counts
      * as online, so a push can reach it through {@link SocketServerService#push(int, Message)}.
      */
-    public void signIn(Integer userId, String username) {
+    public boolean signIn(Integer userId, String username) {
         this.userId = userId;
         this.username = username;
-        service.register(this);
+        if (!service.register(this)) {
+            // That user is already signed in on another connection (ALREADY_ONLINE)
+            this.userId = null;
+            this.username = null;
+            return false;
+        }
         ServerLog.info("Client " + remoteIp() + " signed in as " + username + " (id " + userId + ")");
+        return true;
     }
 
     /** Called by the LOGOUT handler: the connection stays open, the session does not. */
