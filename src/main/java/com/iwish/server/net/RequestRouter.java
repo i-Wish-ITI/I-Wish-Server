@@ -13,8 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * envelope, apply the session rule, dispatch, and turn every failure into a protocol error instead
  * of a broken connection.</p>
  *
- * <p>Since the merge, the envelope is {@link Message} from develop: {@link Message#fromLine(String)}
- * reads it and {@link Message#ok}, {@link Message#error} build the answer.</p>
+ * <p>Every request and its answer go to the server log (step 5), one line each, so the Log screen
+ * and the terminal show what the server actually did.</p>
  */
 public final class RequestRouter {
 
@@ -43,11 +43,13 @@ public final class RequestRouter {
             request = Message.fromLine(line);
         } catch (RuntimeException e) {
             // Not JSON at all, so there is no id to echo back.
+            ServerLog.warn("Bad line from " + client.remoteIp() + ", not JSON: " + line);
             return Message.error(0, Protocol.INVALID_DATA, "the line is not valid JSON").toLine();
         }
 
         int id = request.getId() == null ? 0 : request.getId();
         String type = request.getType() == null ? "" : request.getType();
+        ServerLog.info("REQ " + type + " id " + id + " from " + who(client));
 
         // The session rule: who is asking is the userId stored on this connection after LOGIN.
         // A userId inside the request data is ignored, always.
@@ -56,21 +58,31 @@ public final class RequestRouter {
                 || REGISTER.equals(type)
                 || PING.equals(type);
         if (!signedIn && !allowedBeforeLogin) {
+            ServerLog.warn("REQ " + type + " id " + id + " refused: not signed in");
             return Message.error(id, Protocol.NOT_SIGNED_IN).toLine();
         }
 
         RequestHandler handler = handlers.get(type);
         if (handler == null) {
+            ServerLog.warn("REQ " + type + " id " + id + " has no handler yet");
             return Message.error(id, Protocol.UNKNOWN_REQUEST, "not implemented yet: " + type).toLine();
         }
 
         try {
-            return handler.handle(request, client);
+            String reply = handler.handle(request, client);
+            ServerLog.info("REP " + type + " id " + id + " sent to " + who(client));
+            return reply;
         } catch (Exception e) {
             logFailure(type, e);
             return Message.error(id, Protocol.SERVER_ERROR,
                     "the server could not answer " + type).toLine();
         }
+    }
+
+    /** "username (ip)", or just the ip before sign in. */
+    private static String who(ClientHandler client) {
+        String username = client.username();
+        return username == null ? client.remoteIp() : username + " (" + client.remoteIp() + ")";
     }
 
     /** One error line plus the first frames of the stack, because ServerLog only takes text. */

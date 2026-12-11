@@ -12,7 +12,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -24,6 +26,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>start() and stop() are called from a background task by the admin window, so they never touch
  * JavaFX and never block the caller for long. No exception escapes into the UI.</p>
+ *
+ * <p>It also holds the online registry (step 4): a map from userId to the handler of the connection
+ * that signed in with it, which is what {@link #push(int, Message)} uses to reach one user.</p>
  */
 public final class SocketServerService implements ServerService {
 
@@ -38,6 +43,9 @@ public final class SocketServerService implements ServerService {
 
     /** The live handlers, so stop() can close every one of them. Guarded by the set itself. */
     private final Set<ClientHandler> clients = Collections.synchronizedSet(new LinkedHashSet<>());
+
+    /** Who is signed in right now: userId to the handler of that user's connection. */
+    private final Map<Integer, ClientHandler> online = new ConcurrentHashMap<>();
 
     /** Only used to name the reader threads iwish-client-1, iwish-client-2, ... */
     private final AtomicInteger clientNumber = new AtomicInteger();
@@ -125,6 +133,7 @@ public final class SocketServerService implements ServerService {
             joinThread(handler.thread(), "client");
         }
 
+        online.clear(); // nobody is signed in to a stopped server
         ServerLog.info("Server stopped");
     }
 
@@ -168,9 +177,10 @@ public final class SocketServerService implements ServerService {
         }
     }
 
-    /** Called by a handler that closed itself, so the set does not grow forever. */
+    /** Called by a handler that closed itself, so the set and the registry do not grow forever. */
     void forget(ClientHandler handler) {
         clients.remove(handler);
+        unregister(handler);
     }
 
     /** Closes every live handler and returns them, so stop() can join their threads afterwards. */
@@ -211,6 +221,48 @@ public final class SocketServerService implements ServerService {
         }
     }
 
+    // ---------- the online registry (step 4) ----------
+
+    /** Called by ClientHandler.signIn, so this connection can receive pushes for that userId. */
+    void register(ClientHandler handler) {
+        Integer userId = handler.userId();
+        if (userId == null) {
+            return;
+        }
+        ClientHandler previous = online.put(userId, handler);
+        if (previous != null && previous != handler) {
+            // The same account opened a second connection: the old one loses the session.
+            ServerLog.warn("User id " + userId + " signed in again, dropping the older connection");
+            previous.close("signed in elsewhere");
+        }
+    }
+
+    /** Called by ClientHandler.signOut and by forget, when the connection leaves the registry. */
+    void unregister(ClientHandler handler) {
+        Integer userId = handler.userId();
+        if (userId != null) {
+            online.remove(userId, handler);
+        }
+    }
+
+    /** True when that user has a live connection right now. */
+    public boolean isOnline(int userId) {
+        return online.containsKey(userId);
+    }
+
+    /**
+     * Sends one push to the connection of that user, from any thread. Returns false when the user is
+     * not signed in, so the caller can save the notification for later instead of losing it.
+     */
+    public boolean push(int userId, Message message) {
+        ClientHandler handler = online.get(userId);
+        if (handler == null || !handler.isOpen()) {
+            return false;
+        }
+        handler.send(message.toLine());
+        return true;
+    }
+
     // ---------- state the window reads ----------
 
     @Override
@@ -228,14 +280,31 @@ public final class SocketServerService implements ServerService {
         return startedAt;
     }
 
-    /** Empty for now: a client counts as connected once it has signed in (step 4). */
+    /** Snapshot of the signed-in clients, for the Clients screen of the admin window. */
     @Override
     public List<ClientInfo> getConnectedClients() {
-        return List.of();
+        List<ClientInfo> snapshot = new ArrayList<>();
+        for (ClientHandler handler : online.values()) {
+            if (handler.isOpen()) {
+                snapshot.add(new ClientInfo(handler.username(), handler.remoteIp(), handler.connectedAt()));
+            }
+        }
+        return snapshot;
     }
 
+    /** Disconnects one client by username (the Kick button). */
     @Override
     public void kick(String username) {
-        ServerLog.warn("Kick is not available yet (it arrives with the online registry): " + username);
+        if (username == null) {
+            return;
+        }
+        for (ClientHandler handler : online.values()) {
+            if (username.equals(handler.username())) {
+                ServerLog.info("Kicking " + username + " from " + handler.remoteIp());
+                handler.close("kicked");
+                return;
+            }
+        }
+        ServerLog.warn("Kick: " + username + " is not signed in");
     }
 }

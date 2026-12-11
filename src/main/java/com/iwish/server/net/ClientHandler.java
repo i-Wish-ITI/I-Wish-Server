@@ -10,6 +10,7 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -20,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * writes to that socket ({@link #send(String)}). Every line the client sends goes to the shared
  * {@link RequestRouter}; the router decides what the answer is.</p>
  *
- * <p>The session lives here too: {@link #userId()} is set by the LOGIN handler and cleared by
- * LOGOUT. A userId inside a request is ignored, always.</p>
+ * <p>The session lives here too: {@link #signIn(Integer, String)} is called by the LOGIN handler and
+ * {@link #signOut()} by LOGOUT. A userId inside a request is ignored, always.</p>
  */
 public final class ClientHandler {
 
@@ -48,8 +49,14 @@ public final class ClientHandler {
     private final Thread thread;
     private final AtomicBoolean closed = new AtomicBoolean();
 
+    /** When the socket was accepted, for the "Since" column in the admin window. */
+    private final LocalDateTime connectedAt = LocalDateTime.now();
+
     /** The signed-in user on this connection, or null before LOGIN. */
     private volatile Integer userId;
+
+    /** The signed-in username, or null before LOGIN. Kept here so the admin window can show it. */
+    private volatile String username;
 
     ClientHandler(Socket socket, SocketServerService service, int number) throws IOException {
         this.socket = socket;
@@ -78,8 +85,32 @@ public final class ClientHandler {
         return userId;
     }
 
-    public void setUserId(Integer userId) {
+    /** The signed-in username on this connection, or null. */
+    public String username() {
+        return username;
+    }
+
+    /** When this socket was accepted. */
+    public LocalDateTime connectedAt() {
+        return connectedAt;
+    }
+
+    /**
+     * Called by the LOGIN handler once the password checks out. From here on the connection counts
+     * as online, so a push can reach it through {@link SocketServerService#push(int, Message)}.
+     */
+    public void signIn(Integer userId, String username) {
         this.userId = userId;
+        this.username = username;
+        service.register(this);
+        ServerLog.info("Client " + remoteIp() + " signed in as " + username + " (id " + userId + ")");
+    }
+
+    /** Called by the LOGOUT handler: the connection stays open, the session does not. */
+    public void signOut() {
+        service.unregister(this);
+        this.userId = null;
+        this.username = null;
     }
 
     // ---------- reading ----------
@@ -144,7 +175,7 @@ public final class ClientHandler {
             // closing is best effort
         }
         ServerLog.info("Client " + remoteIp() + ":" + remotePort() + " disconnected (" + reason + ")");
-        service.forget(this);
+        service.forget(this); // also takes it out of the online registry
     }
 
     // ---------- what the rest of the server reads ----------
