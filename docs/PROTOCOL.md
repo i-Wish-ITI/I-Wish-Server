@@ -21,7 +21,7 @@ The same file lives in both repos (client and server). Change it in both, in the
 - `id` is chosen by the client (a counter) and echoed in the reply, so the client can match replies to requests.
 - The server takes the user from the connection (set at LOGIN), never from `data`. Every handler checks that the user is allowed: signed in, friends, owner, member.
 - A request is handled, saved in one transaction, and only then answered.
-- Any request before LOGIN or REGISTER gets `NOT_SIGNED_IN`. Unknown types get `UNKNOWN_REQUEST`.
+- Any request before LOGIN or REGISTER gets `NOT_SIGNED_IN`. Unknown types get `UNKNOWN_REQUEST`. If the server fails while handling a request (a bug or a database error), the reply is `SERVER_ERROR`.
 
 ## Requests
 
