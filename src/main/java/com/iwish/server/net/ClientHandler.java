@@ -26,7 +26,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class ClientHandler {
 
     /** A connection that sends nothing for this long is dropped; clients keep it alive with PING. */
-    private static final int KEEPALIVE_TIMEOUT_MS = 30_000;
+    private static final int KEEPALIVE_TIMEOUT_MS = Protocol.TIMEOUT_MS;
 
     /** Every connection shares one router. The types are registered once, when the class loads. */
     private static final RequestRouter ROUTER = createRouter();
@@ -34,7 +34,9 @@ public final class ClientHandler {
     private static RequestRouter createRouter() {
         RequestRouter router = new RequestRouter();
         // PING needs no data and no user: it only keeps an idle connection alive.
-        router.register("PING", (request, client) -> Protocol.ok(request.id(), new LinkedHashMap<>()));
+        router.register(Protocol.PING, (request, client) -> Message.ok(
+                request.getId() == null ? 0 : request.getId(),
+                new LinkedHashMap<>()).toLine());
         // LOGIN and LOGOUT are registered here by the next part of this card, with the auth handler.
         return router;
     }

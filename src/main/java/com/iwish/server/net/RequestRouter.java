@@ -8,10 +8,13 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Sends every request line to the handler registered for its type (Server core card, step 3 of 5).
  *
- * <p>Register once, at startup: {@code router.register("LOGIN", new AuthHandler());}. After that
- * one call to {@link #route(String, ClientHandler)} per line does everything: parse the envelope,
- * apply the session rule, dispatch, and turn every failure into a protocol error instead of a
- * broken connection.</p>
+ * <p>Register once, at startup: {@code router.register(Protocol.LOGIN, new AuthHandler());}. After
+ * that one call to {@link #route(String, ClientHandler)} per line does everything: parse the
+ * envelope, apply the session rule, dispatch, and turn every failure into a protocol error instead
+ * of a broken connection.</p>
+ *
+ * <p>Since the merge, the envelope is {@link Message} from develop: {@link Message#fromLine(String)}
+ * reads it and {@link Message#ok}, {@link Message#error} build the answer.</p>
  */
 public final class RequestRouter {
 
@@ -19,9 +22,9 @@ public final class RequestRouter {
      * The only types accepted before a user has signed in: the two that create a session, plus
      * PING, which carries no data and keeps an idle connection alive on the login screen too.
      */
-    private static final String LOGIN = "LOGIN";
-    private static final String REGISTER = "REGISTER";
-    private static final String PING = "PING";
+    private static final String LOGIN = Protocol.LOGIN;
+    private static final String REGISTER = Protocol.REGISTER;
+    private static final String PING = Protocol.PING;
 
     /** How many stack frames of a failed handler go into the log. */
     private static final int LOGGED_FRAMES = 8;
@@ -35,35 +38,38 @@ public final class RequestRouter {
 
     /** Answers one request line. Never throws: every failure becomes an error line. */
     public String route(String line, ClientHandler client) {
-        Protocol.Message request;
+        Message request;
         try {
-            request = Protocol.parse(line);
-        } catch (Protocol.ProtocolException e) {
-            return Protocol.error(null, Protocol.BAD_REQUEST, e.getMessage());
+            request = Message.fromLine(line);
+        } catch (RuntimeException e) {
+            // Not JSON at all, so there is no id to echo back.
+            return Message.error(0, Protocol.INVALID_DATA, "the line is not valid JSON").toLine();
         }
+
+        int id = request.getId() == null ? 0 : request.getId();
+        String type = request.getType() == null ? "" : request.getType();
 
         // The session rule: who is asking is the userId stored on this connection after LOGIN.
         // A userId inside the request data is ignored, always.
         boolean signedIn = client.userId() != null;
-        boolean allowedBeforeLogin = LOGIN.equals(request.type())
-                || REGISTER.equals(request.type())
-                || PING.equals(request.type());
+        boolean allowedBeforeLogin = LOGIN.equals(type)
+                || REGISTER.equals(type)
+                || PING.equals(type);
         if (!signedIn && !allowedBeforeLogin) {
-            return Protocol.error(request.id(), Protocol.NOT_SIGNED_IN, "sign in first");
+            return Message.error(id, Protocol.NOT_SIGNED_IN).toLine();
         }
 
-        RequestHandler handler = handlers.get(request.type());
+        RequestHandler handler = handlers.get(type);
         if (handler == null) {
-            return Protocol.error(request.id(), Protocol.UNKNOWN_REQUEST,
-                    "not implemented yet: " + request.type());
+            return Message.error(id, Protocol.UNKNOWN_REQUEST, "not implemented yet: " + type).toLine();
         }
 
         try {
             return handler.handle(request, client);
         } catch (Exception e) {
-            logFailure(request.type(), e);
-            return Protocol.error(request.id(), Protocol.SERVER_ERROR,
-                    "the server could not answer " + request.type());
+            logFailure(type, e);
+            return Message.error(id, Protocol.SERVER_ERROR,
+                    "the server could not answer " + type).toLine();
         }
     }
 
