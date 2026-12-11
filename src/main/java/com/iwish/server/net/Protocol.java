@@ -58,8 +58,26 @@ public final class Protocol {
     // keep alive
     public static final String PING = "PING";
 
-    // TODO Ahmed: friends, catalog and wishes requests from PROTOCOL.md
-    // (SEARCH_USERS ... REMOVE_FRIEND, GET_CATALOG ... GET_FRIEND_WISHES)
+    // friends (Ahmed)
+    public static final String SEARCH_USERS = "SEARCH_USERS";
+    public static final String SEND_FRIEND_REQUEST = "SEND_FRIEND_REQUEST";
+    public static final String GET_REQUESTS = "GET_REQUESTS";
+    public static final String ACCEPT_REQUEST = "ACCEPT_REQUEST";
+    public static final String DECLINE_REQUEST = "DECLINE_REQUEST";
+    public static final String CANCEL_REQUEST = "CANCEL_REQUEST";
+    public static final String GET_FRIENDS = "GET_FRIENDS";
+    public static final String REMOVE_FRIEND = "REMOVE_FRIEND";
+
+    // catalog (Ahmed)
+    public static final String GET_CATALOG = "GET_CATALOG";
+    public static final String GET_IMAGE = "GET_IMAGE";
+
+    // wishes (Ahmed)
+    public static final String ADD_WISH = "ADD_WISH";
+    public static final String UPDATE_WISH = "UPDATE_WISH";
+    public static final String DELETE_WISH = "DELETE_WISH";
+    public static final String GET_MY_WISHES = "GET_MY_WISHES";
+    public static final String GET_FRIEND_WISHES = "GET_FRIEND_WISHES";
 
     // TODO Zahira: chip-in and notifications requests from PROTOCOL.md
     // (CONTRIBUTE, GET_COMPLETION, GET_NOTIFICATIONS, MARK_READ)
@@ -68,7 +86,8 @@ public final class Protocol {
     public static final String CHAT_MESSAGE = "CHAT_MESSAGE";
     public static final String GIFT_CHAT_MESSAGE = "GIFT_CHAT_MESSAGE";
 
-    // TODO Ahmed: FRIENDS_CHANGED
+    // friends (Ahmed)
+    public static final String FRIENDS_CHANGED = "FRIENDS_CHANGED";
     public static final String SERVER_STOPPING = "SERVER_STOPPING"; // the admin pressed Stop
     public static final String KICKED = "KICKED"; // the admin kicked this user
     // TODO Zahira: NOTIFY
@@ -87,9 +106,29 @@ public final class Protocol {
     // gift chat (Mazen)
     public static final String NOT_MEMBER = "NOT_MEMBER";
 
-    // TODO Ahmed: friends, catalog and wishes errors (NOT_FRIENDS is used by the chats too)
+    // friends (Ahmed)
+    public static final String ALREADY_FRIENDS = "ALREADY_FRIENDS";
+    public static final String ALREADY_PENDING = "ALREADY_PENDING";
+    public static final String REQUEST_NOT_FOUND = "REQUEST_NOT_FOUND";
+    public static final String NOT_FRIENDS = "NOT_FRIENDS";
+
+    // catalog (Ahmed)
+    public static final String NOT_FOUND = "NOT_FOUND";
+
+    // wishes (Ahmed)
+    public static final String DUPLICATE_ITEM = "DUPLICATE_ITEM";
+    public static final String INVALID_PRICE = "INVALID_PRICE";
+    public static final String NOT_OWNER = "NOT_OWNER";
+    public static final String PRICE_BELOW_COLLECTED = "PRICE_BELOW_COLLECTED";
+    public static final String HAS_CONTRIBUTIONS = "HAS_CONTRIBUTIONS";
+    
     // TODO Zahira: chip-in errors
 
-    // TODO Ahmed: relation values for SEARCH_USERS and wish status values
+    // user relations (Ahmed)
+    public static final String RELATION_NONE = "NONE";
+    public static final String RELATION_PENDING_SENT = "PENDING_SENT";
+    public static final String RELATION_PENDING_RECEIVED = "PENDING_RECEIVED";
+    public static final String RELATION_FRIEND = "FRIEND";
+    
     // TODO Zahira: notification types (same as the notifications table)
 }
