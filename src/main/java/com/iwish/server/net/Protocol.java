@@ -69,7 +69,9 @@ public final class Protocol {
     public static final String GIFT_CHAT_MESSAGE = "GIFT_CHAT_MESSAGE";
 
     // TODO Ahmed: FRIENDS_CHANGED
-    // TODO Zahira: NOTIFY, SERVER_STOPPING, KICKED
+    public static final String SERVER_STOPPING = "SERVER_STOPPING"; // the admin pressed Stop
+    public static final String KICKED = "KICKED"; // the admin kicked this user
+    // TODO Zahira: NOTIFY
 
     // ---------- error codes ----------
     // any request
