@@ -145,9 +145,11 @@ public final class ClientHandler {
 
     /** Step 3: the router decides everything. This method only hands the line over. */
     private void handle(String line) {
-        send(ROUTER.route(line, this));
+        String reply = ROUTER.route(line, this);
+        if (reply != null) {
+            send(reply);
+        }
     }
-
     // ---------- writing ----------
 
     /**

@@ -10,8 +10,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Register once, at startup: {@code router.register(Protocol.LOGIN, new AuthHandler());}. After
  * that one call to {@link #route(String, ClientHandler)} per line does everything: parse the
- * envelope, apply the session rule, dispatch, and turn every failure into a protocol error instead
- * of a broken connection.</p>
+ * envelope, apply the session rule, dispatch, and turn handler failures into a protocol error
+ * instead of a broken connection.</p>
  *
  * <p>Every request and its answer go to the server log (step 5), one line each, so the Log screen
  * and the terminal show what the server actually did.</p>
@@ -36,15 +36,15 @@ public final class RequestRouter {
         handlers.put(type, handler);
     }
 
-    /** Answers one request line. Never throws: every failure becomes an error line. */
+    /** Answers one request line, or returns null when the line is unreadable and should be skipped. */
     public String route(String line, ClientHandler client) {
         Message request;
         try {
             request = Message.fromLine(line);
         } catch (RuntimeException e) {
-            // Not JSON at all, so there is no id to echo back.
-            ServerLog.warn("Bad line from " + client.remoteIp() + ", not JSON: " + line);
-            return Message.error(0, Protocol.INVALID_DATA, "the line is not valid JSON").toLine();
+            // Not JSON at all. Log it and skip: no reply, per the team agreement.
+            ServerLog.warn("Bad line from " + client.remoteIp() + ", not JSON");
+            return null;
         }
 
         int id = request.getId() == null ? 0 : request.getId();
@@ -65,7 +65,7 @@ public final class RequestRouter {
         RequestHandler handler = handlers.get(type);
         if (handler == null) {
             ServerLog.warn("REQ " + type + " id " + id + " has no handler yet");
-            return Message.error(id, Protocol.UNKNOWN_REQUEST, "not implemented yet: " + type).toLine();
+            return Message.error(id, Protocol.UNKNOWN_REQUEST).toLine();
         }
 
         try {
@@ -74,8 +74,7 @@ public final class RequestRouter {
             return reply;
         } catch (Exception e) {
             logFailure(type, e);
-            return Message.error(id, Protocol.SERVER_ERROR,
-                    "the server could not answer " + type).toLine();
+            return Message.error(id, Protocol.SERVER_ERROR).toLine();
         }
     }
 
