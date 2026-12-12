@@ -225,18 +225,18 @@ public final class SocketServerService implements ServerService {
 
     // ---------- the online registry (step 4) ----------
 
-    /** Called by ClientHandler.signIn, so this connection can receive pushes for that userId. */
-    void register(ClientHandler handler) {
+    /**
+     * Called by ClientHandler.signIn, so this connection can receive pushes for that userId.
+     * Returns false when that user is already signed in on another connection: the second
+     * session is refused (ALREADY_ONLINE in PROTOCOL.md), the first one keeps going.
+     */
+    boolean register(ClientHandler handler) {
         Integer userId = handler.userId();
         if (userId == null) {
-            return;
+            return false;
         }
-        ClientHandler previous = online.put(userId, handler);
-        if (previous != null && previous != handler) {
-            // The same account opened a second connection: the old one loses the session.
-            ServerLog.warn("User id " + userId + " signed in again, dropping the older connection");
-            previous.close("signed in elsewhere");
-        }
+        ClientHandler previous = online.putIfAbsent(userId, handler);
+        return previous == null || previous == handler;
     }
 
     /** Called by ClientHandler.signOut and by forget, when the connection leaves the registry. */

@@ -1,0 +1,159 @@
+package com.iwish.server.handler;
+
+import com.iwish.server.db.UserDAO;
+import com.iwish.server.model.User;
+import com.iwish.server.net.ClientHandler;
+import com.iwish.server.net.Message;
+import com.iwish.server.net.Protocol;
+import com.iwish.server.net.RequestRouter;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * REGISTER, LOGIN and LOGOUT (PROTOCOL.md, account).
+ * The user is bound to the connection here; every other handler reads it from the connection.
+ */
+public class AuthHandler {
+
+    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final int MIN_PASSWORD = 8;
+
+    private final UserDAO users = new UserDAO();
+
+    public void registerAll(RequestRouter router) {
+        router.register(Protocol.REGISTER, this::register);
+        router.register(Protocol.LOGIN, this::login);
+        router.register(Protocol.LOGOUT, this::logout);
+    }
+
+    // What the client sends (PROTOCOL.md). Gson fills them, full_name goes to fullName.
+    static class RegisterData {
+        String fullName;
+        String email;
+        String password;
+        LocalDate birthday;
+        String avatar;
+    }
+
+    static class LoginData {
+        String email;
+        String password;
+    }
+
+    // ---------- REGISTER ----------
+
+    String register(Message request, ClientHandler client) throws SQLException {
+        int id = idOf(request);
+        RegisterData data;
+        try {
+            data = request.getData(RegisterData.class);
+        } catch (RuntimeException e) {
+            return invalid(id, "birthday"); // the only field Gson can fail on is the date
+        }
+        String bad = check(data);
+        if (bad != null) {
+            return invalid(id, bad);
+        }
+        if (users.emailExists(data.email)) {
+            return Message.error(id, Protocol.EMAIL_EXISTS).toLine();
+        }
+        int userId;
+        try {
+            userId = users.create(data.fullName, data.email, data.password, data.birthday, data.avatar);
+        } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                // someone took the same email between the check and the insert
+                return Message.error(id, Protocol.EMAIL_EXISTS).toLine();
+            }
+            throw e;
+        }
+        // A new account is signed in right away (PROTOCOL.md: REGISTER starts the session)
+        signOutIfNeeded(client);
+        client.signIn(userId, data.email.trim().toLowerCase());
+        Map<String, Object> reply = new LinkedHashMap<>();
+        reply.put("user_id", userId);
+        return Message.ok(id, reply).toLine();
+    }
+
+    // Returns the name of the first bad field, or null when everything is fine
+    private static String check(RegisterData d) {
+        if (d == null) {
+            return "full_name";
+        }
+        if (d.fullName == null || d.fullName.trim().length() < 2 || d.fullName.trim().length() > 40) {
+            return "full_name";
+        }
+        if (d.email == null || d.email.trim().length() > 120 || !EMAIL.matcher(d.email.trim()).matches()) {
+            return "email";
+        }
+        if (d.password == null || d.password.length() < MIN_PASSWORD || d.password.length() > 100) {
+            return "password";
+        }
+        if (d.birthday != null && d.birthday.isAfter(LocalDate.now())) {
+            return "birthday";
+        }
+        if (d.avatar == null || d.avatar.isBlank() || d.avatar.length() > 3) {
+            return "avatar";
+        }
+        return null;
+    }
+
+    // ---------- LOGIN ----------
+
+    String login(Message request, ClientHandler client) throws SQLException {
+        int id = idOf(request);
+        LoginData data = request.getData(LoginData.class);
+        if (data == null || data.email == null || data.password == null) {
+            return Message.error(id, Protocol.BAD_CREDENTIALS).toLine();
+        }
+        User user = users.checkLogin(data.email, data.password);
+        if (user == null) {
+            return Message.error(id, Protocol.BAD_CREDENTIALS).toLine();
+        }
+        if (Integer.valueOf(user.getId()).equals(client.userId())) {
+            return loginReply(id, user); // already signed in as this user on this connection
+        }
+        signOutIfNeeded(client);
+        if (!client.signIn(user.getId(), user.getEmail())) {
+            return Message.error(id, Protocol.ALREADY_ONLINE).toLine();
+        }
+        return loginReply(id, user);
+    }
+
+    // unread is left out until the notifications DAO is in (Zahira's card)
+    private static String loginReply(int id, User user) {
+        Map<String, Object> reply = new LinkedHashMap<>();
+        reply.put("user_id", user.getId());
+        reply.put("full_name", user.getFullName());
+        reply.put("avatar", user.getAvatar());
+        return Message.ok(id, reply).toLine();
+    }
+
+    // ---------- LOGOUT ----------
+
+    String logout(Message request, ClientHandler client) {
+        client.signOut(); // the connection stays open, the session ends
+        return Message.ok(idOf(request), null).toLine();
+    }
+
+    // ---------- helpers ----------
+
+    private static void signOutIfNeeded(ClientHandler client) {
+        if (client.userId() != null) {
+            client.signOut();
+        }
+    }
+
+    private static int idOf(Message request) {
+        return request.getId() == null ? 0 : request.getId();
+    }
+
+    private static String invalid(int id, String field) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("field", field);
+        return Message.error(id, Protocol.INVALID_DATA, data).toLine();
+    }
+}
