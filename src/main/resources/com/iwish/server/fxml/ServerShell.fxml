@@ -14,7 +14,7 @@
 
 <BorderPane prefHeight="900.0" prefWidth="1440.0" styleClass="iw, page-bg" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.ServerShellController">
    <stylesheets>
-      <URL value="@../iwish.css" />
+      <URL value="@/css/theme.css" />
    </stylesheets>
    <left>
       <VBox maxWidth="244.0" minWidth="244.0" prefWidth="244.0" spacing="6.0" styleClass="sidebar">

@@ -59,7 +59,7 @@ public class DashboardController extends ServerPageController {
     private void initialize() {
         // The mint fill is as wide as the track times the fraction.
         totalFill.maxWidthProperty().bind(totalTrack.widthProperty().multiply(fraction));
-        statusDatabase.setText("Derby, embedded (database/iwishDB)");
+        statusDatabase.setText("Derby, embedded (data/iwishdb)");
         tick();
     }
 

@@ -10,7 +10,7 @@
 
 <VBox spacing="20.0" styleClass="iw" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.DashboardController">
    <stylesheets>
-      <URL value="@../iwish.css" />
+      <URL value="@/css/theme.css" />
    </stylesheets>
    <children>
       <HBox spacing="20.0">
