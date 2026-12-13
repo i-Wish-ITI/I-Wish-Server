@@ -11,7 +11,7 @@ public final class TestServer {
 
     public static void main(String[] args) throws Exception {
         ServerContext.install(new SocketServerService());
-        ServerContext.service                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ().start();
+        ServerContext.service().start();
         System.out.println("listening on port " + ServerContext.service().getPort());
         System.out.println("press Enter to stop");
         System.in.read();
