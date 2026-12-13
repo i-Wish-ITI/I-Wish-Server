@@ -1,6 +1,7 @@
 package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
+import com.iwish.server.handler.ProfileHandler;
 import com.iwish.server.util.ServerLog;
 
 import java.io.BufferedReader;
@@ -40,6 +41,7 @@ public final class ClientHandler {
                 request.getId() == null ? 0 : request.getId(),
                 new LinkedHashMap<>()).toLine());
         new AuthHandler().registerAll(router);
+        new ProfileHandler().registerAll(router);
         return router;
     }
 

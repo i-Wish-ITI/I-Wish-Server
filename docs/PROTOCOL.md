@@ -58,6 +58,8 @@ The same file lives in both repos (client and server). Change it in both, in the
 | MARK_READ | notification_id, or all: true | - | - | C14 |
 | PING | - | - | - | all |
 
+`profile` (GET_PROFILE and UPDATE_PROFILE replies) is `{user_id, full_name, email, birthday, avatar, show_online}`. `birthday` is "yyyy-MM-dd" and is missing when the user has none. `show_online` is true or false, in UPDATE_PROFILE too. The email can't be changed.
+
 ## Pushes (server to client, no id)
 
 | Type | data | When |
