@@ -67,8 +67,6 @@ public final class Protocol {
     public static final String CANCEL_REQUEST = "CANCEL_REQUEST";
     public static final String GET_FRIENDS = "GET_FRIENDS";
     public static final String REMOVE_FRIEND = "REMOVE_FRIEND";    
-    public static final String REQUEST_NOT_PENDING = "REQUEST_NOT_PENDING";
-
 
     // catalog (Ahmed)
     public static final String GET_CATALOG = "GET_CATALOG";
