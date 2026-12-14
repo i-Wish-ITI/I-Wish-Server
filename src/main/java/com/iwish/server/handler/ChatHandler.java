@@ -12,6 +12,7 @@ import com.iwish.server.net.RequestRouter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,8 @@ public class ChatHandler {
         int me = client.userId();
         List<Map<String, Object>> withMessages = new ArrayList<>();
         List<Map<String, Object>> without = new ArrayList<>();
+        // Sort key per chat: the message time, then when the file was written for two in the same second
+        Map<Map<String, Object>, Long> written = new IdentityHashMap<>();
         for (User friend : friends.getFriends(me)) {
             Map<String, Object> chat = new LinkedHashMap<>();
             chat.put("friend_id", friend.getId());
@@ -58,12 +61,14 @@ public class ChatHandler {
                 chat.put("last_from", last.from);
                 chat.put("last_text", last.text);
                 chat.put("last_time", last.time);
+                written.put(chat, chats.lastWritten(ChatFiles.oneToOne(me, friend.getId())));
                 withMessages.add(chat);
             } else {
                 without.add(chat);
             }
         }
-        withMessages.sort(Comparator.comparing((Map<String, Object> c) -> (LocalDateTime) c.get("last_time")).reversed());
+        withMessages.sort(Comparator.comparing((Map<String, Object> c) -> (LocalDateTime) c.get("last_time"))
+                .thenComparing(written::get).reversed());
         withMessages.addAll(without); // already sorted by name by getFriends
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("chats", withMessages);

@@ -81,6 +81,13 @@ public class ChatFiles {
         return all.isEmpty() ? null : all.get(all.size() - 1);
     }
 
+    /** When the file was last written, finer than the message times (they are to the second). 0 if none. */
+    public long lastWritten(Path file) throws IOException {
+        synchronized (lockFor(file)) {
+            return Files.exists(file) ? Files.getLastModifiedTime(file).toMillis() : 0;
+        }
+    }
+
     private static Object lockFor(Path file) {
         return LOCKS.computeIfAbsent(file.toAbsolutePath().normalize(), key -> new Object());
     }
