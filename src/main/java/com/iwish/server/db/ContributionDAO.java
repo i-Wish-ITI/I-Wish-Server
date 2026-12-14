@@ -108,8 +108,19 @@ public class ContributionDAO {
                 }
 
                 if (updated != 1) {
+                    // Someone else chipped in first: answer with what is left now
                     con.rollback();
-                    return ContributionResult.error("AMOUNT_TOO_BIG").with("max", missing);
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT price - collected_amount, status FROM wish_items WHERE id = ?")) {
+                        ps.setInt(1, wishId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            if ("FUNDED".equals(rs.getString(2))) {
+                                return ContributionResult.error("ITEM_COMPLETE");
+                            }
+                            return ContributionResult.error("AMOUNT_TOO_BIG").with("max", rs.getBigDecimal(1));
+                        }
+                    }
                 }
 
                 BigDecimal newCollected;
