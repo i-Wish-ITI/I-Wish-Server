@@ -15,10 +15,25 @@ import java.util.List;
 
 public class FriendDAO {
 
-    public int sendRequest(int senderId, int receiverId) throws SQLException {
+    /** What sendRequest did: the new request id, or the error code to send back. */
+    public static class SendResult {
+        public final int requestId;
+        public final String code;
+
+        private SendResult(int requestId, String code) {
+            this.requestId = requestId;
+            this.code = code;
+        }
+
+        public boolean ok() {
+            return code == null;
+        }
+    }
+
+    public SendResult sendRequest(int senderId, int receiverId) throws SQLException {
 
         if (senderId == receiverId) {
-            return -1;
+            return new SendResult(0, Protocol.INVALID_DATA);
         }
 
         try (Connection con = Db.connect()) {
@@ -38,7 +53,7 @@ public class FriendDAO {
 
                         if (rs.getInt(1) != 2) {
                             con.rollback();
-                            return -1;
+                            return new SendResult(0, Protocol.INVALID_DATA);
                         }
                     }
                 }
@@ -55,7 +70,7 @@ public class FriendDAO {
                     try (ResultSet rs = ps.executeQuery()) {
                         if (rs.next()) {
                             con.rollback();
-                            return -1;
+                            return new SendResult(0, Protocol.ALREADY_FRIENDS);
                         }
                     }
                 }
@@ -76,7 +91,7 @@ public class FriendDAO {
                     try (ResultSet rs = ps.executeQuery()) {
                         if (rs.next()) {
                             con.rollback();
-                            return -1;
+                            return new SendResult(0, Protocol.ALREADY_PENDING);
                         }
                     }
                 }
@@ -102,7 +117,7 @@ public class FriendDAO {
                 }
 
                 con.commit();
-                return requestId;
+                return new SendResult(requestId, null);
 
             } catch (SQLException e) {
                 con.rollback();
