@@ -60,12 +60,14 @@ The same file lives in both repos (client and server). Change it in both, in the
 
 `profile` (GET_PROFILE and UPDATE_PROFILE replies) is `{user_id, full_name, email, birthday, avatar, show_online}`. `birthday` is "yyyy-MM-dd" and is missing when the user has none. `show_online` is true or false, in UPDATE_PROFILE too. The email can't be changed.
 
+In chat messages `from` is the sender's user id (`0` for a system line) and `time` is like "2026-12-18T18:42:10" (read it with LocalDateTime.parse). GET_CHAT_HISTORY is oldest first. Text is trimmed before it is saved.
+
 ## Pushes (server to client, no id)
 
 | Type | data | When |
 |---|---|---|
 | NOTIFY | one notification (same shape as in GET_NOTIFICATIONS) | Any notification for this user, right after it is stored |
-| CHAT_MESSAGE | from, text, time | A friend sent you a 1-to-1 message |
+| CHAT_MESSAGE | from, from_name, text, time | A friend sent you a 1-to-1 message |
 | GIFT_CHAT_MESSAGE | wish_id, from, text, time | A message or system line in a secret chat you are a member of |
 | FRIENDS_CHANGED | - | A friend removed you (refresh the list silently) |
 | SERVER_STOPPING | - | The admin pressed STOP |
