@@ -117,6 +117,11 @@ public final class ClientHandler {
         return true;
     }
 
+    /** True when that user is signed in on some connection right now. */
+    public boolean isOnline(int userId) {
+        return service.isOnline(userId);
+    }
+
     /** Sends a push to another signed in user. False when that user is not online. */
     public boolean pushTo(int userId, Message message) {
         return service.push(userId, message);

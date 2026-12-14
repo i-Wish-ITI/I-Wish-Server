@@ -75,6 +75,12 @@ public class ChatFiles {
         return messages;
     }
 
+    /** The newest message in the file, or null when nobody wrote in it yet. */
+    public ChatMessage last(Path file) throws IOException {
+        List<ChatMessage> all = read(file);
+        return all.isEmpty() ? null : all.get(all.size() - 1);
+    }
+
     private static Object lockFor(Path file) {
         return LOCKS.computeIfAbsent(file.toAbsolutePath().normalize(), key -> new Object());
     }

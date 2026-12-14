@@ -4,16 +4,21 @@ import com.iwish.server.db.ChatFiles;
 import com.iwish.server.db.FriendDAO;
 import com.iwish.server.db.UserDAO;
 import com.iwish.server.model.ChatMessage;
+import com.iwish.server.model.User;
 import com.iwish.server.net.ClientHandler;
 import com.iwish.server.net.Message;
 import com.iwish.server.net.Protocol;
 import com.iwish.server.net.RequestRouter;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * GET_CHAT_HISTORY and SEND_CHAT (PROTOCOL.md, chats, screen C12): the 1-to-1 chat between two
- * friends. The history comes from the chat file every time; the client keeps nothing.
+ * GET_CHATS, GET_CHAT_HISTORY and SEND_CHAT (PROTOCOL.md, chats, screen C12): the 1-to-1 chat
+ * between two friends. The history comes from the chat file every time; the client keeps nothing.
  */
 public class ChatHandler {
 
@@ -24,6 +29,7 @@ public class ChatHandler {
     private final ChatFiles chats = new ChatFiles();
 
     public void registerAll(RequestRouter router) {
+        router.register(Protocol.GET_CHATS, this::getChats);
         router.register(Protocol.GET_CHAT_HISTORY, this::getHistory);
         router.register(Protocol.SEND_CHAT, this::send);
     }
@@ -31,6 +37,37 @@ public class ChatHandler {
     static class ChatData {
         Integer friendId;
         String text;
+    }
+
+    // ---------- GET_CHATS ----------
+
+    /** Every friend with the last message of your chat, newest chat first, then friends you never wrote to. */
+    String getChats(Message request, ClientHandler client) throws Exception {
+        int me = client.userId();
+        List<Map<String, Object>> withMessages = new ArrayList<>();
+        List<Map<String, Object>> without = new ArrayList<>();
+        for (User friend : friends.getFriends(me)) {
+            Map<String, Object> chat = new LinkedHashMap<>();
+            chat.put("friend_id", friend.getId());
+            chat.put("full_name", friend.getFullName());
+            chat.put("avatar", friend.getAvatar());
+            // Hidden when the friend turned "show when I'm online" off (C16)
+            chat.put("online", friend.getShowOnline() == 1 && client.isOnline(friend.getId()));
+            ChatMessage last = chats.last(ChatFiles.oneToOne(me, friend.getId()));
+            if (last != null) {
+                chat.put("last_from", last.from);
+                chat.put("last_text", last.text);
+                chat.put("last_time", last.time);
+                withMessages.add(chat);
+            } else {
+                without.add(chat);
+            }
+        }
+        withMessages.sort(Comparator.comparing((Map<String, Object> c) -> (LocalDateTime) c.get("last_time")).reversed());
+        withMessages.addAll(without); // already sorted by name by getFriends
+        Map<String, Object> reply = new LinkedHashMap<>();
+        reply.put("chats", withMessages);
+        return Message.ok(idOf(request), reply).toLine();
     }
 
     // ---------- GET_CHAT_HISTORY ----------
