@@ -66,7 +66,7 @@ public final class Protocol {
     public static final String DECLINE_REQUEST = "DECLINE_REQUEST";
     public static final String CANCEL_REQUEST = "CANCEL_REQUEST";
     public static final String GET_FRIENDS = "GET_FRIENDS";
-    public static final String REMOVE_FRIEND = "REMOVE_FRIEND";
+    public static final String REMOVE_FRIEND = "REMOVE_FRIEND";    
 
     // catalog (Ahmed)
     public static final String GET_CATALOG = "GET_CATALOG";
