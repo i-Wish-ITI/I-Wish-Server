@@ -15,7 +15,7 @@
 
 <HBox alignment="TOP_LEFT" spacing="20.0" styleClass="iw" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.CatalogController">
    <stylesheets>
-      <URL value="@/css/theme.css" />
+      <URL value="@../css/theme.css" />
    </stylesheets>
    <children>
       <VBox maxWidth="1.7976931348623157E308" spacing="14.0" styleClass="card, card-pad" HBox.hgrow="ALWAYS">

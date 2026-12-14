@@ -16,12 +16,12 @@
  */
 
 /* Fonts: loaded here so Scene Builder previews use them too. */
-@font-face { font-family: "Manrope Medium"; src: url("fonts/Manrope-Medium.ttf"); }
-@font-face { font-family: "Manrope"; src: url("fonts/Manrope-Bold.ttf"); }
-@font-face { font-family: "Manrope ExtraBold"; src: url("fonts/Manrope-ExtraBold.ttf"); }
-@font-face { font-family: "Sora"; src: url("fonts/Sora-Regular.ttf"); }
-@font-face { font-family: "Sora SemiBold"; src: url("fonts/Sora-SemiBold.ttf"); }
-@font-face { font-family: "Sora"; src: url("fonts/Sora-Bold.ttf"); }
+@font-face { font-family: "Manrope Medium"; src: url("../fonts/Manrope-Medium.ttf"); }
+@font-face { font-family: "Manrope"; src: url("../fonts/Manrope-Bold.ttf"); }
+@font-face { font-family: "Manrope ExtraBold"; src: url("../fonts/Manrope-ExtraBold.ttf"); }
+@font-face { font-family: "Sora"; src: url("../fonts/Sora-Regular.ttf"); }
+@font-face { font-family: "Sora SemiBold"; src: url("../fonts/Sora-SemiBold.ttf"); }
+@font-face { font-family: "Sora"; src: url("../fonts/Sora-Bold.ttf"); }
 
 .root, .iw {
     midnight: #1E1B3A;
