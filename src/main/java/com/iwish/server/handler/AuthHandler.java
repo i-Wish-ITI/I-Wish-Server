@@ -80,25 +80,39 @@ public class AuthHandler {
 
     // Returns the name of the first bad field, or null when everything is fine
     private static String check(RegisterData d) {
-        if (d == null) {
-            return "full_name";
-        }
-        if (d.fullName == null || d.fullName.trim().length() < 2 || d.fullName.trim().length() > 40) {
+        if (d == null || !validName(d.fullName)) {
             return "full_name";
         }
         if (d.email == null || d.email.trim().length() > 120 || !EMAIL.matcher(d.email.trim()).matches()) {
             return "email";
         }
-        if (d.password == null || d.password.length() < MIN_PASSWORD || d.password.length() > 100) {
+        if (!validPassword(d.password)) {
             return "password";
         }
-        if (d.birthday != null && d.birthday.isAfter(LocalDate.now())) {
+        if (!validBirthday(d.birthday)) {
             return "birthday";
         }
-        if (d.avatar == null || d.avatar.isBlank() || d.avatar.length() > 3) {
+        if (!validAvatar(d.avatar)) {
             return "avatar";
         }
         return null;
+    }
+
+    // Same rules for REGISTER and the profile requests (ProfileHandler)
+    static boolean validName(String name) {
+        return name != null && name.trim().length() >= 2 && name.trim().length() <= 40;
+    }
+
+    static boolean validPassword(String password) {
+        return password != null && password.length() >= MIN_PASSWORD && password.length() <= 100;
+    }
+
+    static boolean validBirthday(LocalDate birthday) {
+        return birthday == null || !birthday.isAfter(LocalDate.now());
+    }
+
+    static boolean validAvatar(String avatar) {
+        return avatar != null && !avatar.isBlank() && avatar.length() <= 3;
     }
 
     // ---------- LOGIN ----------
