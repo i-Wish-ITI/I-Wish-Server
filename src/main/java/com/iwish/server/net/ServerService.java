@@ -32,4 +32,7 @@ public interface ServerService {
 
     /** Disconnects one client by username (the Kick button). */
     void kick(String username);
+
+    /** Sends one push to that user's connection. False when they are not signed in. */
+    boolean push(int userId, Message message);
 }
