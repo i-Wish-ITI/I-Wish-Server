@@ -36,6 +36,10 @@ public class ItemDAO {
             return new AddItemResult(false, code, 0);
         }
     }
+    
+    public List<CatalogItem> listAll() throws SQLException {
+        return search(null, null);
+    }
 
     public List<CatalogItem> search(String query, String category) throws SQLException {
         List<CatalogItem> items = new ArrayList<>();
