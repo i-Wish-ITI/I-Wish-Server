@@ -1,25 +1,36 @@
+
 package com.iwish.server.model;
 
 import java.math.BigDecimal;
 
 public class Contribution {
 
-    private User user;
+    private int id;
+    private String full_name;
     private BigDecimal amount;
 
     public Contribution() {}
 
-    public Contribution(User user, BigDecimal amount) {
-        this.user = user;
+    public Contribution(int id, String full_name, BigDecimal amount) {
+        this.id = id;
+        this.full_name = full_name;
         this.amount = amount;
     }
 
-    public User getUser() {
-        return user;
+    public int getId() {
+        return id;
     }
 
-    public void setUser(User user) {
-        this.user = user;
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getFull_name() {
+        return full_name;
+    }
+
+    public void setFull_name(String full_name) {
+        this.full_name = full_name;
     }
 
     public BigDecimal getAmount() {

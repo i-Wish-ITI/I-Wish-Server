@@ -391,8 +391,10 @@ public class WishDAO {
     }
 
     private static void populateContributors(Connection con, Map<Integer, WishItem> wishesById)
-            throws SQLException {
+        throws SQLException {
+
         StringBuilder placeholders = new StringBuilder();
+
         for (int i = 0; i < wishesById.size(); i++) {
             if (i > 0) {
                 placeholders.append(", ");
@@ -401,39 +403,44 @@ public class WishDAO {
         }
 
         String sql =
-                "SELECT co.wish_item_id, co.contributor_id, u.full_name, u.avatar, "
+                "SELECT co.wish_item_id, co.contributor_id, u.full_name, "
               + "SUM(co.amount) AS total_amount "
               + "FROM contributions co "
               + "JOIN users u ON co.contributor_id = u.id "
               + "WHERE co.wish_item_id IN (" + placeholders + ") "
-              + "GROUP BY co.wish_item_id, co.contributor_id, u.full_name, u.avatar "
+              + "GROUP BY co.wish_item_id, co.contributor_id, u.full_name "
               + "ORDER BY co.wish_item_id, total_amount DESC, u.full_name";
 
         Map<Integer, List<Contribution>> grouped = new HashMap<>();
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
+
             int idx = 1;
+
             for (Integer wishId : wishesById.keySet()) {
                 ps.setInt(idx++, wishId);
             }
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
+
+                    Contribution contribution = new Contribution(
+                            rs.getInt("contributor_id"),
+                            rs.getString("full_name"),
+                            rs.getBigDecimal("total_amount")
+                    );
+
                     int wishId = rs.getInt("wish_item_id");
 
-                    User contributor = new User();
-                    contributor.setId(rs.getInt("contributor_id"));
-                    contributor.setFullName(rs.getString("full_name"));
-                    contributor.setAvatar(rs.getString("avatar"));
-
-                    Contribution c = new Contribution(contributor, rs.getBigDecimal("total_amount"));
-                    grouped.computeIfAbsent(wishId, k -> new ArrayList<>()).add(c);
+                    grouped.computeIfAbsent(wishId, k -> new ArrayList<>())
+                           .add(contribution);
                 }
             }
         }
 
         for (Map.Entry<Integer, List<Contribution>> entry : grouped.entrySet()) {
             WishItem wish = wishesById.get(entry.getKey());
+
             if (wish != null) {
                 wish.setContributors(entry.getValue());
             }

@@ -51,11 +51,11 @@ public class FriendHandler {
         String msg = senderName + " sent you a friend request";
 
         int notifId = notifications.create(
-                data.toUserId, Protocol.NOTIF_FRIEND_REQUEST, null, senderId,
+                data.toUserId, Protocol.FRIEND_REQUEST, null, senderId,
                 msg, null, null, null);
 
         Notification notif = new Notification(
-                notifId, Protocol.NOTIF_FRIEND_REQUEST, msg, null,
+                notifId, Protocol.FRIEND_REQUEST, msg, null,
                 senderName, false, LocalDateTime.now());
         client.service().push(data.toUserId, Message.push(Protocol.NOTIFY, notif));
 
@@ -83,11 +83,11 @@ public class FriendHandler {
         String msg = accepterName + " accepted your friend request";
 
         int notifId = notifications.create(
-                originalSender.getId(), Protocol.NOTIF_REQUEST_ACCEPTED, null, accepterId,
+                originalSender.getId(), Protocol.REQUEST_ACCEPTED, null, accepterId,
                 msg, null, null, null);
 
         Notification notif = new Notification(
-                notifId, Protocol.NOTIF_REQUEST_ACCEPTED, msg, null,
+                notifId, Protocol.REQUEST_ACCEPTED, msg, null,
                 accepterName, false, LocalDateTime.now());
         client.service().push(originalSender.getId(), Message.push(Protocol.NOTIFY, notif));
 
