@@ -92,7 +92,15 @@ public class ContributionHandler {
             return Message.error(id, codeOf(result.code), result.data).toLine();
         }
 
-        notifyEveryone(ownerId, data, result, client);
+        // The chip-in is committed by now. Anything that goes wrong while telling people about
+        // it must not fail this request: the client would retry the chip-in and the same person
+        // would pay twice. The notification rows are already stored, so the alerts survive.
+        try {
+            notifyEveryone(ownerId, data, result, client);
+        } catch (Exception e) {
+            System.err.println("chip-in notifications failed for wish " + data.wishId
+                    + ": " + e.getMessage());
+        }
 
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("collected", result.collected);
@@ -179,19 +187,24 @@ public class ContributionHandler {
                                 ContributionDAO.ContributionResult result,
                                 ClientHandler client) throws SQLException {
         String name = fullNameOf(client.userId());
+        String itemName = contributions.itemNameOf(data.wishId);
+        BigDecimal price = result.collected.add(result.remaining);
         String progress = name + " chipped in " + money(data.amount)
-                + ". " + money(result.remaining) + " left.";
+                + (itemName.isEmpty() ? "" : " for " + itemName)
+                + ". " + money(result.collected) + " of " + money(price) + " collected.";
         boolean funded = "FUNDED".equals(result.status);
         List<String> buyers = new ArrayList<>();
 
         for (int userId : contributions.contributorsOf(data.wishId)) {
             buyers.add(fullNameOf(userId));
-            if (userId == client.userId()) {
-                continue; // the person who just paid does not need telling
+            boolean payer = userId == client.userId();
+            if (!payer) {
+                // The person who just paid does not need telling about their own chip-in.
+                notify(userId, Protocol.PROGRESS, data.wishId, client.userId(), name,
+                        progress, data.amount, result.percent);
             }
-            notify(userId, Protocol.PROGRESS, data.wishId, client.userId(), name,
-                    progress, data.amount, result.percent);
             if (funded) {
+                // Everyone who paid hears that the gift is complete, the one who finished it too.
                 notify(userId, Protocol.GIFT_COMPLETE, data.wishId, client.userId(), name,
                         "The gift is complete.", null, 100);
             }
@@ -212,7 +225,12 @@ public class ContributionHandler {
                 message, amount, percent, null);
         Notification row = new Notification(notificationId, type, message, wishId,
                 fromName, false, LocalDateTime.now());
-        ServerContext.service().push(userId, Message.push(Protocol.NOTIFY, row));
+        try {
+            ServerContext.service().push(userId, Message.push(Protocol.NOTIFY, row));
+        } catch (RuntimeException e) {
+            // The row is stored already, so the user still finds it in Alerts when they open the app.
+            System.err.println("push failed for user " + userId + ": " + e.getMessage());
+        }
     }
 
     // ---------- helpers ----------

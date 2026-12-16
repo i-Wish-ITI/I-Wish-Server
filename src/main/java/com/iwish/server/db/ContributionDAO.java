@@ -51,7 +51,7 @@ public class ContributionDAO {
         }
     }
 
-    /** One row of GET_COMPLETION's contributors list. */
+    /** One row of GET_COMPLETION's contributors list: one person and everything they paid. */
     public record Contributor(String fullName, BigDecimal amount) {
     }
 
@@ -223,9 +223,27 @@ public class ContributionDAO {
         return ids;
     }
 
+    /** The name of the catalog item behind a wish, for the text of a notification. Empty when missing. */
+    public String itemNameOf(int wishId) throws SQLException {
+        String sql = "SELECT c.name FROM wish_items w JOIN catalog_items c ON c.id = w.catalog_item_id "
+                   + "WHERE w.id = ?";
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, wishId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getString(1) == null) {
+                    return "";
+                }
+                return rs.getString(1);
+            }
+        }
+    }
+
     /**
      * What the owner's congratulations screen needs: the catalog item behind the wish, its price,
-     * its status, and everyone who paid. Returns null when there is no such wish.
+     * its status, and everyone who paid. One person appears once, with everything they paid added
+     * up, so someone who chipped in twice is not listed twice.
+     * Returns null when there is no such wish.
      */
     public Completion completionOf(int wishId) throws SQLException {
         String sql = "SELECT w.owner_id, w.status, w.price, c.name, c.description, c.image_path "
@@ -244,9 +262,11 @@ public class ContributionDAO {
                             rs.getString("image_path"), rs.getBigDecimal("price"));
                 }
             }
-            String rows = "SELECT u.full_name, co.amount FROM contributions co "
+            String rows = "SELECT u.full_name, SUM(co.amount) AS total FROM contributions co "
                         + "JOIN users u ON u.id = co.contributor_id "
-                        + "WHERE co.wish_item_id = ? ORDER BY co.id";
+                        + "WHERE co.wish_item_id = ? "
+                        + "GROUP BY u.id, u.full_name "
+                        + "ORDER BY MIN(co.id)";
             try (PreparedStatement ps = con.prepareStatement(rows)) {
                 ps.setInt(1, wishId);
                 try (ResultSet rs = ps.executeQuery()) {
