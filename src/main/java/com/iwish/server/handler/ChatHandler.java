@@ -105,12 +105,14 @@ public class ChatHandler {
             return Message.error(id, Protocol.INVALID_DATA, field).toLine();
         }
 
+        // Before saving: if this fails nothing is in the file yet, so a retry can't save it twice
+        String myName = users.findById(me).getFullName();
         ChatMessage saved = chats.append(ChatFiles.oneToOne(me, data.friendId), me, text);
 
         // Live to the friend if they are signed in; if not, they read it from the history later
         Map<String, Object> push = new LinkedHashMap<>();
         push.put("from", me);
-        push.put("from_name", users.findById(me).getFullName());
+        push.put("from_name", myName);
         push.put("text", saved.text);
         push.put("time", saved.time);
         client.pushTo(data.friendId, Message.push(Protocol.CHAT_MESSAGE, push));
