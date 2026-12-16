@@ -45,6 +45,20 @@ public class WishDAO {
             return this;
         }
     }
+    
+    private static final BigDecimal MAX_WISH_PRICE = new BigDecimal("99999999.99");
+    
+    private static boolean isValidPrice(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        if (price.compareTo(MAX_WISH_PRICE) > 0) {
+            return false;
+        }
+        BigDecimal normalized = price.stripTrailingZeros();
+        int effectiveScale = Math.max(normalized.scale(), 0);
+        return effectiveScale <= 2;
+    }
 
     public WishMutationResult addWish(int ownerId, int catalogItemId, BigDecimal price, String note)
             throws SQLException {
@@ -122,8 +136,9 @@ public class WishDAO {
     }
 
     public WishMutationResult updateWish(int wishId, int requesterId, BigDecimal newPrice, String note)
-            throws SQLException {
-        if (newPrice == null || newPrice.compareTo(BigDecimal.ZERO) <= 0) {
+        throws SQLException {
+        
+        if (!isValidPrice(newPrice)) {
             return WishMutationResult.error(Protocol.INVALID_PRICE);
         }
 
@@ -132,16 +147,27 @@ public class WishDAO {
             return WishMutationResult.error(Protocol.INVALID_DATA);
         }
 
+        String selectSql =
+                "SELECT owner_id, price, collected_amount, status "
+              + "FROM wish_items WHERE id = ?";
+
+        String sumSql =
+                "SELECT COALESCE(SUM(amount), 0) AS total_collected "
+              + "FROM contributions WHERE wish_item_id = ?";
+
+        String updateSql =
+                "UPDATE wish_items "
+              + "SET price = ?, note = ?, status = ?, "
+              + "completed_at = CASE WHEN ? = 'FUNDED' AND completed_at IS NULL THEN CURRENT_TIMESTAMP ELSE completed_at END "
+              + "WHERE id = ? AND owner_id = ?";
+
         try (Connection con = Db.connect()) {
             con.setAutoCommit(false);
             try {
                 int ownerId;
+                BigDecimal currentPrice;
                 BigDecimal collectedColumn;
                 String currentStatus;
-
-                String selectSql =
-                        "SELECT owner_id, collected_amount, status "
-                      + "FROM wish_items WHERE id = ? FOR UPDATE";
 
                 try (PreparedStatement ps = con.prepareStatement(selectSql)) {
                     ps.setInt(1, wishId);
@@ -151,6 +177,7 @@ public class WishDAO {
                             return WishMutationResult.error(Protocol.NOT_FOUND);
                         }
                         ownerId = rs.getInt("owner_id");
+                        currentPrice = rs.getBigDecimal("price");
                         collectedColumn = rs.getBigDecimal("collected_amount");
                         currentStatus = rs.getString("status");
                     }
@@ -161,16 +188,17 @@ public class WishDAO {
                     return WishMutationResult.error(Protocol.NOT_OWNER);
                 }
 
-                // Compute authoritative collected amount from SUM of contributions
-                BigDecimal sumCollected = BigDecimal.ZERO;
-                String sumSql =
-                        "SELECT COALESCE(SUM(amount), 0) AS total_collected "
-                      + "FROM contributions WHERE wish_item_id = ?";
+                boolean priceChanged = currentPrice == null || newPrice.compareTo(currentPrice) != 0;
+                if ("FUNDED".equals(currentStatus) && priceChanged) {
+                    con.rollback();
+                    return WishMutationResult.error(Protocol.INVALID_DATA);
+                }
 
+                BigDecimal sumCollected = BigDecimal.ZERO;
                 try (PreparedStatement ps = con.prepareStatement(sumSql)) {
                     ps.setInt(1, wishId);
                     try (ResultSet rs = ps.executeQuery()) {
-                        if (rs.next()) {
+                        if (rs.next() && rs.getBigDecimal("total_collected") != null) {
                             sumCollected = rs.getBigDecimal("total_collected");
                         }
                     }
@@ -186,28 +214,28 @@ public class WishDAO {
                 }
 
                 String nextStatus;
-                if (effectiveCollected.compareTo(newPrice) >= 0) {
+                if ("FUNDED".equals(currentStatus)) {
+                    nextStatus = "FUNDED";
+                } else if (effectiveCollected.compareTo(newPrice) >= 0) {
                     nextStatus = "FUNDED";
                 } else if (effectiveCollected.compareTo(BigDecimal.ZERO) > 0) {
                     nextStatus = "COLLECTING";
                 } else {
-                    nextStatus = "FUNDED".equals(currentStatus) ? "FUNDED" : "OPEN";
+                    nextStatus = "OPEN";
                 }
-
-                String updateSql =
-                        "UPDATE wish_items "
-                      + "SET price = ?, note = ?, collected_amount = ?, status = ?, "
-                      + "completed_at = CASE WHEN ? = 'FUNDED' AND completed_at IS NULL THEN CURRENT_TIMESTAMP ELSE completed_at END "
-                      + "WHERE id = ?";
 
                 try (PreparedStatement ps = con.prepareStatement(updateSql)) {
                     ps.setBigDecimal(1, newPrice);
                     ps.setString(2, cleanNote);
-                    ps.setBigDecimal(3, effectiveCollected);
+                    ps.setString(3, nextStatus);
                     ps.setString(4, nextStatus);
-                    ps.setString(5, nextStatus);
-                    ps.setInt(6, wishId);
-                    ps.executeUpdate();
+                    ps.setInt(5, wishId);
+                    ps.setInt(6, ownerId);
+                    int updated = ps.executeUpdate();
+                    if (updated == 0) {
+                        con.rollback();
+                        return WishMutationResult.error(Protocol.NOT_FOUND);
+                    }
                 }
 
                 con.commit();

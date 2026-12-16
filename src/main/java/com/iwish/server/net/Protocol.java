@@ -90,6 +90,7 @@ public final class Protocol {
     public static final String FRIENDS_CHANGED = "FRIENDS_CHANGED";
     public static final String SERVER_STOPPING = "SERVER_STOPPING"; // the admin pressed Stop
     public static final String KICKED = "KICKED"; // the admin kicked this user
+    public static final String NOTIFY = "NOTIFY";
     // TODO Zahira: NOTIFY
 
     // ---------- error codes ----------
@@ -111,6 +112,8 @@ public final class Protocol {
     public static final String ALREADY_PENDING = "ALREADY_PENDING";
     public static final String REQUEST_NOT_FOUND = "REQUEST_NOT_FOUND";
     public static final String NOT_FRIENDS = "NOT_FRIENDS";
+    public static final String NOTIF_FRIEND_REQUEST = "FRIEND_REQUEST";
+    public static final String NOTIF_REQUEST_ACCEPTED = "REQUEST_ACCEPTED";
 
     // catalog (Ahmed)
     public static final String NOT_FOUND = "NOT_FOUND";
