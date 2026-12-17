@@ -2,6 +2,7 @@ package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
 import com.iwish.server.handler.FriendHandler;
+import com.iwish.server.handler.ChatHandler;
 import com.iwish.server.handler.ProfileHandler;
 import com.iwish.server.handler.WishHandler;
 import com.iwish.server.util.ServerLog;
@@ -46,6 +47,7 @@ public final class ClientHandler {
         new ProfileHandler().registerAll(router);
         new FriendHandler().registerAll(router);
         new WishHandler().registerAll(router);
+        new ChatHandler().registerAll(router);
         return router;
     }
 
@@ -117,6 +119,16 @@ public final class ClientHandler {
         }
         ServerLog.info("Client " + remoteIp() + " signed in as " + username + " (id " + userId + ")");
         return true;
+    }
+
+    /** True when that user is signed in on some connection right now. */
+    public boolean isOnline(int userId) {
+        return service.isOnline(userId);
+    }
+
+    /** Sends a push to another signed in user. False when that user is not online. */
+    public boolean pushTo(int userId, Message message) {
+        return service.push(userId, message);
     }
 
     /** Called by the LOGOUT handler: the connection stays open, the session does not. */

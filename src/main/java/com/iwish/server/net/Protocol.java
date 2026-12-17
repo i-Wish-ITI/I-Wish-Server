@@ -50,6 +50,7 @@ public final class Protocol {
     public static final String CHANGE_PASSWORD = "CHANGE_PASSWORD";
     public static final String GET_HOME_SUMMARY = "GET_HOME_SUMMARY";
     // chats (Mazen)
+    public static final String GET_CHATS = "GET_CHATS";
     public static final String GET_CHAT_HISTORY = "GET_CHAT_HISTORY";
     public static final String SEND_CHAT = "SEND_CHAT";
     public static final String JOIN_GIFT_CHAT = "JOIN_GIFT_CHAT";
