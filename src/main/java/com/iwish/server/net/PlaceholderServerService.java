@@ -49,4 +49,9 @@ public class PlaceholderServerService implements ServerService {
     public void kick(String username) {
         ServerLog.warn("Placeholder server cannot kick " + username);
     }
+
+    @Override
+    public boolean push(int userId, Message message) {
+        return false; // the placeholder never has clients
+    }
 }

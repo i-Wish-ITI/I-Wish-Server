@@ -2,6 +2,7 @@ package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
 import com.iwish.server.handler.ChatHandler;
+import com.iwish.server.handler.ContributionHandler;
 import com.iwish.server.handler.ProfileHandler;
 import com.iwish.server.util.ServerLog;
 
@@ -44,6 +45,7 @@ public final class ClientHandler {
         new AuthHandler().registerAll(router);
         new ProfileHandler().registerAll(router);
         new ChatHandler().registerAll(router);
+        new ContributionHandler().registerAll(router);
         return router;
     }
 
