@@ -80,8 +80,11 @@ public final class Protocol {
     public static final String GET_MY_WISHES = "GET_MY_WISHES";
     public static final String GET_FRIEND_WISHES = "GET_FRIEND_WISHES";
 
-    // TODO Zahira: chip-in and notifications requests from PROTOCOL.md
-    // (CONTRIBUTE, GET_COMPLETION, GET_NOTIFICATIONS, MARK_READ)
+    // chip-in and notifications (Zahira)
+    public static final String CONTRIBUTE = "CONTRIBUTE";
+    public static final String GET_COMPLETION = "GET_COMPLETION";
+    public static final String GET_NOTIFICATIONS = "GET_NOTIFICATIONS";
+    public static final String MARK_READ = "MARK_READ";
 
     // ---------- pushes (server to client, no id) ----------
     public static final String CHAT_MESSAGE = "CHAT_MESSAGE";
@@ -92,7 +95,6 @@ public final class Protocol {
     public static final String SERVER_STOPPING = "SERVER_STOPPING"; // the admin pressed Stop
     public static final String KICKED = "KICKED"; // the admin kicked this user
     public static final String NOTIFY = "NOTIFY";
-    // TODO Zahira: NOTIFY
 
     // ---------- error codes ----------
     // any request
@@ -113,8 +115,6 @@ public final class Protocol {
     public static final String ALREADY_PENDING = "ALREADY_PENDING";
     public static final String REQUEST_NOT_FOUND = "REQUEST_NOT_FOUND";
     public static final String NOT_FRIENDS = "NOT_FRIENDS";
-    public static final String FRIEND_REQUEST = "FRIEND_REQUEST";
-    public static final String REQUEST_ACCEPTED = "REQUEST_ACCEPTED";
 
     // catalog (Ahmed)
     public static final String NOT_FOUND = "NOT_FOUND";
@@ -126,7 +126,12 @@ public final class Protocol {
     public static final String PRICE_BELOW_COLLECTED = "PRICE_BELOW_COLLECTED";
     public static final String HAS_CONTRIBUTIONS = "HAS_CONTRIBUTIONS";
     
-    // TODO Zahira: chip-in errors
+    // chip-in (Zahira)
+    public static final String AMOUNT_TOO_SMALL = "AMOUNT_TOO_SMALL";
+    public static final String AMOUNT_TOO_BIG = "AMOUNT_TOO_BIG";
+    public static final String ITEM_COMPLETE = "ITEM_COMPLETE";
+    public static final String IS_OWNER = "IS_OWNER";
+    public static final String NOT_FUNDED = "NOT_FUNDED";
 
     // user relations (Ahmed)
     public static final String RELATION_NONE = "NONE";
@@ -134,5 +139,11 @@ public final class Protocol {
     public static final String RELATION_PENDING_RECEIVED = "PENDING_RECEIVED";
     public static final String RELATION_FRIEND = "FRIEND";
     
-    // TODO Zahira: notification types (same as the notifications table)
+    // notification types (Zahira), same values as the notifications table CHECK
+    public static final String FRIEND_REQUEST = "FRIEND_REQUEST";
+    public static final String REQUEST_ACCEPTED = "REQUEST_ACCEPTED";
+    public static final String PROGRESS = "PROGRESS";
+    public static final String PRICE_CHANGED = "PRICE_CHANGED";
+    public static final String GIFT_COMPLETE = "GIFT_COMPLETE";
+    public static final String GIFT_READY = "GIFT_READY";
 }
