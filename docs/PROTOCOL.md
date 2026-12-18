@@ -49,6 +49,7 @@ The same file lives in both repos (client and server). Change it in both, in the
 | GET_FRIEND_WISHES | friend_id | items[{... , collected, percent, status, contributors[{id, full_name, amount}]}] | NOT_FRIENDS | C10 |
 | CONTRIBUTE | wish_id, amount | collected, percent, status | AMOUNT_TOO_SMALL{min}, AMOUNT_TOO_BIG{max}, ITEM_COMPLETE, NOT_FRIENDS, IS_OWNER | C11 |
 | GET_COMPLETION | wish_id | item, contributors[{full_name, amount}], video_key (owner only, status FUNDED) | NOT_OWNER, NOT_FUNDED | C15 |
+| GET_CHATS | - | chats[{friend_id, full_name, avatar, online, last_from, last_text, last_time}] | - | C12 |
 | GET_CHAT_HISTORY | friend_id | messages[{from, text, time}] | NOT_FRIENDS | C12 |
 | SEND_CHAT | friend_id, text (1-500 chars) | time | NOT_FRIENDS, INVALID_DATA | C12 |
 | JOIN_GIFT_CHAT | wish_id | - | NOT_FRIENDS, NOT_MEMBER (the owner always gets NOT_MEMBER) | C10, C13 |
@@ -60,12 +61,14 @@ The same file lives in both repos (client and server). Change it in both, in the
 
 `profile` (GET_PROFILE and UPDATE_PROFILE replies) is `{user_id, full_name, email, birthday, avatar, show_online}`. `birthday` is "yyyy-MM-dd" and is missing when the user has none. `show_online` is true or false, in UPDATE_PROFILE too. The email can't be changed.
 
+In chat messages `from` is the sender's user id (`0` for a system line) and `time` is like "2026-12-18T18:42:10" (read it with LocalDateTime.parse). GET_CHAT_HISTORY is oldest first. GET_CHATS has every friend, newest chat first, and the `last_` fields are missing when you never wrote to that friend. Text is trimmed before it is saved.
+
 ## Pushes (server to client, no id)
 
 | Type | data | When |
 |---|---|---|
 | NOTIFY | one notification (same shape as in GET_NOTIFICATIONS) | Any notification for this user, right after it is stored |
-| CHAT_MESSAGE | from, text, time | A friend sent you a 1-to-1 message |
+| CHAT_MESSAGE | from, from_name, text, time | A friend sent you a 1-to-1 message |
 | GIFT_CHAT_MESSAGE | wish_id, from, text, time | A message or system line in a secret chat you are a member of |
 | FRIENDS_CHANGED | - | A friend removed you (refresh the list silently) |
 | SERVER_STOPPING | - | The admin pressed STOP |
