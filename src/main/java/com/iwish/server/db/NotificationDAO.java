@@ -62,6 +62,19 @@ public class NotificationDAO {
         return list;
     }
 
+    /** For the Alerts badge, sent with the LOGIN reply. */
+    public int countUnread(int userId) throws SQLException {
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
     public boolean markRead(int notificationId, int userId) throws SQLException {
         try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(
