@@ -192,6 +192,9 @@ public class ContributionHandler {
         String progress = name + " chipped in " + money(data.amount)
                 + (itemName.isEmpty() ? "" : " for " + itemName)
                 + ". " + money(result.collected) + " of " + money(price) + " collected.";
+        String complete = itemName.isEmpty()
+                ? "The gift is complete."
+                : "The gift is complete: " + itemName + ".";
         boolean funded = "FUNDED".equals(result.status);
         List<String> buyers = new ArrayList<>();
 
@@ -206,7 +209,7 @@ public class ContributionHandler {
             if (funded) {
                 // Everyone who paid hears that the gift is complete, the one who finished it too.
                 notify(userId, Protocol.GIFT_COMPLETE, data.wishId, client.userId(), name,
-                        "The gift is complete.", null, 100);
+                        complete, null, 100);
             }
         }
 
@@ -248,8 +251,12 @@ public class ContributionHandler {
         return user == null ? "A friend" : user.getFullName();
     }
 
+    // Amounts go into the notification text the user reads, so they carry the currency.
     private static String money(BigDecimal value) {
-        return value == null ? "0.00" : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        String amount = value == null
+                ? "0.00"
+                : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        return amount + " EGP";
     }
 
     private static int idOf(Message request) {
