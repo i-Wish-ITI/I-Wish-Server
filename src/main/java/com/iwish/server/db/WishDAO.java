@@ -62,7 +62,7 @@ public class WishDAO {
 
     public WishMutationResult addWish(int ownerId, int catalogItemId, BigDecimal price, String note)
             throws SQLException {
-        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+        if (!isValidPrice(price)) {
             return WishMutationResult.error(Protocol.INVALID_PRICE);
         }
 
@@ -157,8 +157,19 @@ public class WishDAO {
 
         String updateSql =
                 "UPDATE wish_items "
-              + "SET price = ?, note = ?, status = ?, "
-              + "completed_at = CASE WHEN ? = 'FUNDED' AND completed_at IS NULL THEN CURRENT_TIMESTAMP ELSE completed_at END "
+              + "SET price = ?, "
+              + "note = ?, "
+              + "status = CASE "
+              + "    WHEN status = 'FUNDED' OR collected_amount >= ? THEN 'FUNDED' "
+              + "    WHEN collected_amount > 0 THEN 'COLLECTING' "
+              + "    ELSE 'OPEN' "
+              + "END, "
+              + "completed_at = CASE "
+              + "    WHEN (status = 'FUNDED' OR collected_amount >= ?) "
+              + "         AND completed_at IS NULL "
+              + "    THEN CURRENT_TIMESTAMP "
+              + "    ELSE completed_at "
+              + "END "
               + "WHERE id = ? AND owner_id = ?";
 
         try (Connection con = Db.connect()) {
@@ -213,36 +224,35 @@ public class WishDAO {
                             .with("collected", effectiveCollected);
                 }
 
-                String nextStatus;
-                if ("FUNDED".equals(currentStatus)) {
-                    nextStatus = "FUNDED";
-                } else if (effectiveCollected.compareTo(newPrice) >= 0) {
-                    nextStatus = "FUNDED";
-                } else if (effectiveCollected.compareTo(BigDecimal.ZERO) > 0) {
-                    nextStatus = "COLLECTING";
-                } else {
-                    nextStatus = "OPEN";
-                }
-
                 try (PreparedStatement ps = con.prepareStatement(updateSql)) {
                     ps.setBigDecimal(1, newPrice);
                     ps.setString(2, cleanNote);
-                    ps.setString(3, nextStatus);
-                    ps.setString(4, nextStatus);
+                    ps.setBigDecimal(3, newPrice);
+                    ps.setBigDecimal(4, newPrice);
                     ps.setInt(5, wishId);
                     ps.setInt(6, ownerId);
-                    int updated = ps.executeUpdate();
-                    if (updated == 0) {
-                        con.rollback();
-                        return WishMutationResult.error(Protocol.NOT_FOUND);
+
+                    ps.executeUpdate();
+                }
+
+                String updatedStatus;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT status FROM wish_items WHERE id = ?")) {
+                    ps.setInt(1, wishId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException("Updated wish was not found.");
+                        }
+                        updatedStatus = rs.getString("status");
                     }
                 }
 
                 con.commit();
                 return WishMutationResult.success(wishId)
                         .with("collected", effectiveCollected)
-                        .with("status", nextStatus);
-
+                        .with("status", updatedStatus);
+                
             } catch (SQLException e) {
                 con.rollback();
                 throw e;

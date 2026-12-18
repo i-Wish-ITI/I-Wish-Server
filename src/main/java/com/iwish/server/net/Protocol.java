@@ -112,8 +112,6 @@ public final class Protocol {
     public static final String ALREADY_PENDING = "ALREADY_PENDING";
     public static final String REQUEST_NOT_FOUND = "REQUEST_NOT_FOUND";
     public static final String NOT_FRIENDS = "NOT_FRIENDS";
-    public static final String FRIEND_REQUEST = "FRIEND_REQUEST";
-    public static final String REQUEST_ACCEPTED = "REQUEST_ACCEPTED";
 
     // catalog (Ahmed)
     public static final String NOT_FOUND = "NOT_FOUND";
