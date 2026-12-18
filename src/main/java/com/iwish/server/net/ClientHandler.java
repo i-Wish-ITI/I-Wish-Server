@@ -2,6 +2,7 @@ package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
 import com.iwish.server.handler.FriendHandler;
+import com.iwish.server.handler.ImageHandler;
 import com.iwish.server.handler.ChatHandler;
 import com.iwish.server.handler.ContributionHandler;
 import com.iwish.server.handler.ProfileHandler;
@@ -48,6 +49,7 @@ public final class ClientHandler {
         new ProfileHandler().registerAll(router);
         new FriendHandler().registerAll(router);
         new WishHandler().registerAll(router);
+        new ImageHandler().registerAll(router);
         new ChatHandler().registerAll(router);
         new ContributionHandler().registerAll(router);
         return router;
