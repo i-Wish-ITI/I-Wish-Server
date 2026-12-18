@@ -22,7 +22,7 @@ public class Db {
     }
 
     // Call once when the server starts
-    public static void init() throws SQLException, IOException {
+    public static void init() throws SQLException, IOException {   
         try (Connection con = connect()) {
             if (tableExists(con, "USERS")) {
                 return;

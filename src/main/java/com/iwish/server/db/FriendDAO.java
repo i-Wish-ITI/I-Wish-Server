@@ -24,7 +24,7 @@ public class FriendDAO {
             this.requestId = requestId;
             this.code = code;
         }
-
+        
         public boolean ok() {
             return code == null;
         }

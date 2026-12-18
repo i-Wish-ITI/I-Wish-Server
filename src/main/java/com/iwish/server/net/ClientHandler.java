@@ -1,9 +1,12 @@
 package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
+import com.iwish.server.handler.FriendHandler;
+import com.iwish.server.handler.ImageHandler;
 import com.iwish.server.handler.ChatHandler;
 import com.iwish.server.handler.ContributionHandler;
 import com.iwish.server.handler.ProfileHandler;
+import com.iwish.server.handler.WishHandler;
 import com.iwish.server.util.ServerLog;
 
 import java.io.BufferedReader;
@@ -44,6 +47,9 @@ public final class ClientHandler {
                 new LinkedHashMap<>()).toLine());
         new AuthHandler().registerAll(router);
         new ProfileHandler().registerAll(router);
+        new FriendHandler().registerAll(router);
+        new WishHandler().registerAll(router);
+        new ImageHandler().registerAll(router);
         new ChatHandler().registerAll(router);
         new ContributionHandler().registerAll(router);
         return router;
@@ -215,5 +221,9 @@ public final class ClientHandler {
 
     public boolean isOpen() {
         return !closed.get();
+    }
+    
+    public SocketServerService service() {
+        return service;
     }
 }
