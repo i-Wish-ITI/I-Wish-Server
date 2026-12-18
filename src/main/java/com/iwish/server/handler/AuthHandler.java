@@ -1,5 +1,6 @@
 package com.iwish.server.handler;
 
+import com.iwish.server.db.NotificationDAO;
 import com.iwish.server.db.UserDAO;
 import com.iwish.server.model.User;
 import com.iwish.server.net.ClientHandler;
@@ -22,6 +23,7 @@ public class AuthHandler {
     private static final int MIN_PASSWORD = 8;
 
     private final UserDAO users = new UserDAO();
+    private final NotificationDAO notifications = new NotificationDAO();
 
     public void registerAll(RequestRouter router) {
         router.register(Protocol.REGISTER, this::register);
@@ -127,22 +129,24 @@ public class AuthHandler {
         if (user == null) {
             return Message.error(id, Protocol.BAD_CREDENTIALS).toLine();
         }
+        // Before signing in: if the count fails, the user is not left half signed in
+        String reply = loginReply(id, user);
         if (Integer.valueOf(user.getId()).equals(client.userId())) {
-            return loginReply(id, user); // already signed in as this user on this connection
+            return reply; // already signed in as this user on this connection
         }
         signOutIfNeeded(client);
         if (!client.signIn(user.getId(), user.getEmail())) {
             return Message.error(id, Protocol.ALREADY_ONLINE).toLine();
         }
-        return loginReply(id, user);
+        return reply;
     }
 
-    // unread is left out until the notifications DAO is in (Zahira's card)
-    private static String loginReply(int id, User user) {
+    private String loginReply(int id, User user) throws SQLException {
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("user_id", user.getId());
         reply.put("full_name", user.getFullName());
         reply.put("avatar", user.getAvatar());
+        reply.put("unread", notifications.countUnread(user.getId()));
         return Message.ok(id, reply).toLine();
     }
 
