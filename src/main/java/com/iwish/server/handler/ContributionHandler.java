@@ -39,6 +39,7 @@ public class ContributionHandler {
     private final FriendDAO friends = new FriendDAO();
     private final NotificationDAO notifications = new NotificationDAO();
     private final UserDAO users = new UserDAO();
+    private final GiftChatHandler giftChats = new GiftChatHandler();
 
     public void registerAll(RequestRouter router) {
         router.register(Protocol.CONTRIBUTE, this::contribute);
@@ -101,6 +102,7 @@ public class ContributionHandler {
             System.err.println("chip-in notifications failed for wish " + data.wishId
                     + ": " + e.getMessage());
         }
+        giftChats.chippedIn(data.wishId, client.userId(), data.amount, result.percent);
 
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("collected", result.collected);
