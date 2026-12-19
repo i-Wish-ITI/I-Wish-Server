@@ -149,7 +149,7 @@ public class WishDAO {
 
         String selectSql =
                 "SELECT owner_id, price, collected_amount, status "
-              + "FROM wish_items WHERE id = ?";
+              + "FROM wish_items WHERE id = ? FOR UPDATE";
 
         String sumSql =
                 "SELECT COALESCE(SUM(amount), 0) AS total_collected "
@@ -250,8 +250,11 @@ public class WishDAO {
 
                 con.commit();
                 return WishMutationResult.success(wishId)
-                        .with("collected", effectiveCollected)
-                        .with("status", updatedStatus);
+                    .with("old_price", currentPrice)
+                    .with("new_price", newPrice)
+                    .with("price_changed", priceChanged)
+                    .with("collected", effectiveCollected)
+                    .with("status", updatedStatus);
                 
             } catch (SQLException e) {
                 con.rollback();
@@ -504,5 +507,49 @@ public class WishDAO {
         }
 
         return wish;
+    }
+    
+    public List<WishItem> getFeed(int userId) throws SQLException {
+
+        String sql =
+                "SELECT w.id, w.owner_id, w.catalog_item_id, "
+              + "c.name, c.description, c.category, c.image_path, "
+              + "w.price, w.note, "
+              + "COALESCE(SUM(co.amount), 0) AS collected_sum, "
+              + "w.status, w.created_at, w.completed_at "
+              + "FROM wish_items w "
+              + "JOIN catalog_items c ON w.catalog_item_id = c.id "
+              + "JOIN friendships f ON "
+              + "((f.user_a_id = ? AND f.user_b_id = w.owner_id) "
+              + "OR (f.user_b_id = ? AND f.user_a_id = w.owner_id)) "
+              + "LEFT JOIN contributions co ON co.wish_item_id = w.id "
+              + "GROUP BY w.id, w.owner_id, w.catalog_item_id, "
+              + "c.name, c.description, c.category, c.image_path, "
+              + "w.price, w.note, w.status, w.created_at, w.completed_at "
+              + "ORDER BY w.created_at DESC, w.id DESC";
+
+        List<WishItem> result = new ArrayList<>();
+        Map<Integer, WishItem> byId = new LinkedHashMap<>();
+
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ps.setInt(2, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    WishItem wish = mapWishItem(rs, true);
+                    result.add(wish);
+                    byId.put(wish.getId(), wish);
+                }
+            }
+
+            if (!byId.isEmpty()) {
+                populateContributors(con, byId);
+            }
+        }
+
+        return result;
     }
 }

@@ -79,6 +79,7 @@ public final class Protocol {
     public static final String DELETE_WISH = "DELETE_WISH";
     public static final String GET_MY_WISHES = "GET_MY_WISHES";
     public static final String GET_FRIEND_WISHES = "GET_FRIEND_WISHES";
+    public static final String GET_FEED = "GET_FEED";
 
     // chip-in and notifications (Zahira)
     public static final String CONTRIBUTE = "CONTRIBUTE";
