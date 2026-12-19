@@ -35,6 +35,9 @@ import java.util.Map;
  */
 public class ContributionHandler {
 
+    /** Plays on the congratulations screen when the wish's notification carries no clip of its own. */
+    private static final String DEFAULT_VIDEO_KEY = "wish-came-true.mp4";
+
     private final ContributionDAO contributions = new ContributionDAO();
     private final FriendDAO friends = new FriendDAO();
     private final NotificationDAO notifications = new NotificationDAO();
@@ -151,7 +154,10 @@ public class ContributionHandler {
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("item", item);
         reply.put("contributors", contributors);
-        reply.put("video_key", null); // no congratulations video exists in the project yet
+        // The clip is stored on the wish's GIFT_READY row; until one is uploaded there, the
+        // bundled default plays, so the client always has something to play.
+        String videoKey = notifications.giftReadyVideoKey(data.wishId, done.ownerId);
+        reply.put("video_key", videoKey == null ? DEFAULT_VIDEO_KEY : videoKey);
         return Message.ok(id, reply).toLine();
     }
 
