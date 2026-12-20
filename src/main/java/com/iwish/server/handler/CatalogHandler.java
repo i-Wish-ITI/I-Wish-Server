@@ -1,4 +1,3 @@
-
 package com.iwish.server.handler;
 
 import com.iwish.server.db.ItemDAO;
@@ -49,9 +48,19 @@ public class CatalogHandler {
 
         return Message.ok(requestId, response).toLine();
     }
-    
+
     public ItemDAO.AddItemResult insertItem(String name, String description, String category,
                                        BigDecimal price, String imagePath) throws SQLException {
         return itemDAO.addItem(name, description, category, price, imagePath);
+    }
+
+    public ItemDAO.CatalogMutationResult updateCatalog(int itemId, String name, String description,
+                                                       String category, BigDecimal price,
+                                                       String imagePath) throws SQLException {
+        return itemDAO.updateCatalog(itemId, name, description, category, price, imagePath);
+    }
+
+    public ItemDAO.CatalogMutationResult deleteCatalog(int itemId) throws SQLException {
+        return itemDAO.deleteCatalog(itemId);
     }
 }
