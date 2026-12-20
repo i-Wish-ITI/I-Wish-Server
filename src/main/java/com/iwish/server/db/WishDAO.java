@@ -137,6 +137,17 @@ public class WishDAO {
 
     public WishMutationResult updateWish(int wishId, int requesterId, BigDecimal newPrice, String note)
         throws SQLException {
+
+        WishMutationResult result;
+        do {
+            result = tryUpdateWish(wishId, requesterId, newPrice, note);
+        } while (result == null);
+        return result;
+    }
+
+    /** One try. Null when someone chipped in between the SELECT and the UPDATE. */
+    private WishMutationResult tryUpdateWish(int wishId, int requesterId, BigDecimal newPrice, String note)
+        throws SQLException {
         
         if (!isValidPrice(newPrice)) {
             return WishMutationResult.error(Protocol.INVALID_PRICE);
@@ -234,9 +245,9 @@ public class WishDAO {
                     ps.setBigDecimal(7, collectedColumn);
 
                     if (ps.executeUpdate() == 0) {
-                        // Someone chipped in since the SELECT: start again with the new amount
+                        // The amount changed since the SELECT: start again with the new one
                         con.rollback();
-                        return updateWish(wishId, requesterId, newPrice, note);
+                        return null;
                     }
                 }
 
