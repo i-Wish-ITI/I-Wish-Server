@@ -16,6 +16,10 @@ import java.util.Set;
 public class ItemDAO {
     private static final Set<String> VALID_CATEGORIES =
             Set.of("TECH", "HOME", "BOOKS", "FASHION", "OTHER");
+    private static final BigDecimal MAX_CATALOG_PRICE = new BigDecimal("99999999.99");
+
+    public static final String HAS_WISHES = "HAS_WISHES";
+    public static final String IN_USE = "IN_USE";
 
     public static class AddItemResult {
         public final boolean ok;
@@ -36,7 +40,45 @@ public class ItemDAO {
             return new AddItemResult(false, code, 0);
         }
     }
-    
+
+    public static class CatalogMutationResult {
+        public final boolean ok;
+        public final String code;
+        public final int itemId;
+        public final int wishCount;
+
+        private CatalogMutationResult(boolean ok, String code, int itemId, int wishCount) {
+            this.ok = ok;
+            this.code = code;
+            this.itemId = itemId;
+            this.wishCount = wishCount;
+        }
+
+        public static CatalogMutationResult success(int itemId) {
+            return new CatalogMutationResult(true, null, itemId, 0);
+        }
+
+        public static CatalogMutationResult error(String code, int itemId) {
+            return new CatalogMutationResult(false, code, itemId, 0);
+        }
+
+        public static CatalogMutationResult inUse(int itemId, int wishCount) {
+            return new CatalogMutationResult(false, HAS_WISHES, itemId, wishCount);
+        }
+    }
+
+    private static boolean isValidPrice(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            return false;
+        }
+        if (price.compareTo(MAX_CATALOG_PRICE) > 0) {
+            return false;
+        }
+        BigDecimal normalized = price.stripTrailingZeros();
+        int effectiveScale = Math.max(normalized.scale(), 0);
+        return effectiveScale <= 2;
+    }
+
     public List<CatalogItem> listAll() throws SQLException {
         return search(null, null);
     }
@@ -105,20 +147,26 @@ public class ItemDAO {
 
     public AddItemResult addItem(String name, String description, String category,
                                BigDecimal price, String imagePath) throws SQLException {
-        if (name == null || name.trim().isEmpty()) {
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 150) {
             return AddItemResult.error(Protocol.INVALID_DATA);
         }
         if (category == null || !VALID_CATEGORIES.contains(category.trim().toUpperCase())) {
             return AddItemResult.error(Protocol.INVALID_DATA);
         }
-        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+        if (!isValidPrice(price)) {
             return AddItemResult.error(Protocol.INVALID_PRICE);
         }
 
         String cleanName = name.trim();
         String cleanDesc = (description == null || description.isBlank()) ? null : description.trim();
+        if (cleanDesc != null && cleanDesc.length() > 1000) {
+            return AddItemResult.error(Protocol.INVALID_DATA);
+        }
         String cleanCategory = category.trim().toUpperCase();
         String cleanImage = (imagePath == null || imagePath.isBlank()) ? null : imagePath.trim();
+        if (cleanImage != null && cleanImage.length() > 255) {
+            return AddItemResult.error(Protocol.INVALID_DATA);
+        }
 
         String sql =
                 "INSERT INTO catalog_items (name, description, category, price, image_path) "
@@ -139,6 +187,112 @@ public class ItemDAO {
                     throw new SQLException("Inserting catalog item failed, no ID obtained.");
                 }
                 return AddItemResult.success(keys.getInt(1));
+            }
+        }
+    }
+
+    public CatalogMutationResult updateCatalog(int itemId, String name, String description,
+                                             String category, BigDecimal price, String imagePath)
+            throws SQLException {
+        if (itemId <= 0) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+        if (name == null || name.trim().isEmpty() || name.trim().length() > 150) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+        if (category == null || !VALID_CATEGORIES.contains(category.trim().toUpperCase())) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+        if (!isValidPrice(price)) {
+            return CatalogMutationResult.error(Protocol.INVALID_PRICE, itemId);
+        }
+
+        String cleanName = name.trim();
+        String cleanDesc = (description == null || description.isBlank()) ? null : description.trim();
+        if (cleanDesc != null && cleanDesc.length() > 1000) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+        String cleanCategory = category.trim().toUpperCase();
+        String cleanImage = (imagePath == null || imagePath.isBlank()) ? null : imagePath.trim();
+        if (cleanImage != null && cleanImage.length() > 255) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+
+        String sql =
+                "UPDATE catalog_items "
+              + "SET name = ?, description = ?, category = ?, price = ?, image_path = ? "
+              + "WHERE id = ?";
+
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, cleanName);
+            ps.setString(2, cleanDesc);
+            ps.setString(3, cleanCategory);
+            ps.setBigDecimal(4, price);
+            ps.setString(5, cleanImage);
+            ps.setInt(6, itemId);
+
+            if (ps.executeUpdate() == 0) {
+                return CatalogMutationResult.error(Protocol.NOT_FOUND, itemId);
+            }
+            return CatalogMutationResult.success(itemId);
+        }
+    }
+
+    public CatalogMutationResult deleteCatalog(int itemId) throws SQLException {
+        if (itemId <= 0) {
+            return CatalogMutationResult.error(Protocol.INVALID_DATA, itemId);
+        }
+
+        try (Connection con = Db.connect()) {
+            con.setAutoCommit(false);
+            try {
+                String existsSql = "SELECT id FROM catalog_items WHERE id = ?";
+                try (PreparedStatement ps = con.prepareStatement(existsSql)) {
+                    ps.setInt(1, itemId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            con.rollback();
+                            return CatalogMutationResult.error(Protocol.NOT_FOUND, itemId);
+                        }
+                    }
+                }
+
+                String wishCountSql = "SELECT COUNT(*) FROM wish_items WHERE catalog_item_id = ?";
+                int wishCount;
+                try (PreparedStatement ps = con.prepareStatement(wishCountSql)) {
+                    ps.setInt(1, itemId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        wishCount = rs.getInt(1);
+                    }
+                }
+
+                if (wishCount > 0) {
+                    con.rollback();
+                    return CatalogMutationResult.inUse(itemId, wishCount);
+                }
+
+                String deleteSql = "DELETE FROM catalog_items WHERE id = ?";
+                try (PreparedStatement ps = con.prepareStatement(deleteSql)) {
+                    ps.setInt(1, itemId);
+                    if (ps.executeUpdate() == 0) {
+                        con.rollback();
+                        return CatalogMutationResult.error(Protocol.NOT_FOUND, itemId);
+                    }
+                }
+
+                con.commit();
+                return CatalogMutationResult.success(itemId);
+            } catch (SQLException e) {
+                con.rollback();
+                if ("23503".equals(e.getSQLState())) {
+                    return CatalogMutationResult.inUse(itemId, 1);
+                }
+                throw e;
+            } finally {
+                con.setAutoCommit(true);
             }
         }
     }
