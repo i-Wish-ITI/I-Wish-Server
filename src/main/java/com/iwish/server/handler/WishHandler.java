@@ -1,4 +1,3 @@
-
 package com.iwish.server.handler;
 
 import com.iwish.server.db.ContributionDAO;
@@ -95,7 +94,7 @@ public class WishHandler {
         }
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("wishId", result.wishId);
+        response.put("wish_id", result.wishId);
 
         return Message.ok(requestId, response).toLine();
     }
@@ -135,7 +134,7 @@ public class WishHandler {
                     result.data
             ).toLine();
         }
-        
+
         Object oldPrice = result.data.get("old_price");
         Object newPrice = result.data.get("new_price");
 
@@ -157,7 +156,7 @@ public class WishHandler {
         }
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("wishId", result.wishId);
+        response.put("wish_id", result.wishId);
         response.putAll(result.data);
 
         return Message.ok(requestId, response).toLine();
@@ -194,7 +193,7 @@ public class WishHandler {
         }
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("wishId", result.wishId);
+        response.put("wish_id", result.wishId);
         response.put("deleted", true);
 
         return Message.ok(requestId, response).toLine();
@@ -208,7 +207,7 @@ public class WishHandler {
         List<WishItem> myWishes = wishes.getMyWishes(client.userId());
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("wishes", myWishes);
+        response.put("items", myWishes);
 
         return Message.ok(requestId, response).toLine();
     }
@@ -250,11 +249,11 @@ public class WishHandler {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("friendId", friendId);
-        response.put("wishes", friendWishes);
+        response.put("items", friendWishes);
 
         return Message.ok(requestId, response).toLine();
     }
-    
+
     private String getFeed(Message request, ClientHandler client) throws SQLException {
 
         int id = idOf(request);
@@ -262,11 +261,11 @@ public class WishHandler {
         List<WishItem> feed = wishes.getFeed(client.userId());
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("wishes", feed);
+        response.put("items", feed);
 
         return Message.ok(id, response).toLine();
     }
-    
+
     private void notifyContributorsOfPriceChange(
         int wishId,
         int ownerId,

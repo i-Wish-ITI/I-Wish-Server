@@ -218,7 +218,7 @@ public class WishDAO {
                 BigDecimal effectiveCollected = sumCollected.max(
                         collectedColumn == null ? BigDecimal.ZERO : collectedColumn);
 
-                if (newPrice.compareTo(effectiveCollected) < 0) {
+                if (newPrice.compareTo(effectiveCollected) <= 0) {
                     con.rollback();
                     return WishMutationResult.error(Protocol.PRICE_BELOW_COLLECTED)
                             .with("collected", effectiveCollected);
