@@ -170,7 +170,7 @@ public class WishDAO {
               + "    THEN CURRENT_TIMESTAMP "
               + "    ELSE completed_at "
               + "END "
-              + "WHERE id = ? AND owner_id = ?";
+              + "WHERE id = ? AND owner_id = ? AND collected_amount = ?";
 
         try (Connection con = Db.connect()) {
             con.setAutoCommit(false);
@@ -231,8 +231,13 @@ public class WishDAO {
                     ps.setBigDecimal(4, newPrice);
                     ps.setInt(5, wishId);
                     ps.setInt(6, ownerId);
+                    ps.setBigDecimal(7, collectedColumn);
 
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() == 0) {
+                        // Someone chipped in since the SELECT: start again with the new amount
+                        con.rollback();
+                        return updateWish(wishId, requesterId, newPrice, note);
+                    }
                 }
 
                 String updatedStatus;
