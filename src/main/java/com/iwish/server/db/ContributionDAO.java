@@ -154,12 +154,14 @@ public class ContributionDAO {
                     }
                 }
 
+                // Read the price again too: the owner may have changed it since the first SELECT
                 BigDecimal newCollected;
                 try (PreparedStatement ps = con.prepareStatement(
-                        "SELECT collected_amount FROM wish_items WHERE id = ?")) {
+                        "SELECT price, collected_amount FROM wish_items WHERE id = ?")) {
                     ps.setInt(1, wishId);
                     try (ResultSet rs = ps.executeQuery()) {
                         rs.next();
+                        price = rs.getBigDecimal("price");
                         newCollected = rs.getBigDecimal("collected_amount");
                     }
                 }

@@ -137,6 +137,17 @@ public class WishDAO {
 
     public WishMutationResult updateWish(int wishId, int requesterId, BigDecimal newPrice, String note)
         throws SQLException {
+
+        WishMutationResult result;
+        do {
+            result = tryUpdateWish(wishId, requesterId, newPrice, note);
+        } while (result == null);
+        return result;
+    }
+
+    /** One try. Null when someone chipped in between the SELECT and the UPDATE. */
+    private WishMutationResult tryUpdateWish(int wishId, int requesterId, BigDecimal newPrice, String note)
+        throws SQLException {
         
         if (!isValidPrice(newPrice)) {
             return WishMutationResult.error(Protocol.INVALID_PRICE);
@@ -170,7 +181,7 @@ public class WishDAO {
               + "    THEN CURRENT_TIMESTAMP "
               + "    ELSE completed_at "
               + "END "
-              + "WHERE id = ? AND owner_id = ?";
+              + "WHERE id = ? AND owner_id = ? AND collected_amount = ?";
 
         try (Connection con = Db.connect()) {
             con.setAutoCommit(false);
@@ -231,8 +242,13 @@ public class WishDAO {
                     ps.setBigDecimal(4, newPrice);
                     ps.setInt(5, wishId);
                     ps.setInt(6, ownerId);
+                    ps.setBigDecimal(7, collectedColumn);
 
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() == 0) {
+                        // The amount changed since the SELECT: start again with the new one
+                        con.rollback();
+                        return null;
+                    }
                 }
 
                 String updatedStatus;
