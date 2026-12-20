@@ -38,7 +38,7 @@ The same file lives in both repos (client and server). Change it in both, in the
 | SEND_FRIEND_REQUEST | to_user_id | request_id | ALREADY_FRIENDS, ALREADY_PENDING | C06 |
 | GET_REQUESTS | - | received[], sent[] | - | C05 |
 | ACCEPT_REQUEST / DECLINE_REQUEST / CANCEL_REQUEST | request_id | friend (accept only) | REQUEST_NOT_FOUND | C05 |
-| GET_FRIENDS | - | friends[{id, full_name, avatar, online}] | - | C04 |
+| GET_FRIENDS | - | friends[{id, full_name, avatar, online, birthday?}] | - | C04 |
 | REMOVE_FRIEND | friend_id | - | NOT_FRIENDS | C04 |
 | GET_CATALOG | query?, category? | items[{id, name, category, price, image_path}] | - | C08 |
 | GET_IMAGE | image_path | bytes (Base64) | NOT_FOUND | C07, C08, C10 |

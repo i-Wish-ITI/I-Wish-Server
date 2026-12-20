@@ -6,6 +6,7 @@ import com.iwish.server.model.User;
 import com.iwish.server.model.UserSearchResult;
 import com.iwish.server.net.Protocol;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -404,7 +405,7 @@ public class FriendDAO {
         List<User> friends = new ArrayList<>();
         
         String sql =
-                "SELECT u.id, u.full_name, u.avatar, u.show_online "
+                "SELECT u.id, u.full_name, u.avatar, u.show_online, u.birthday "
               + "FROM users u "
               + "JOIN friendships f "
               + "ON (u.id = f.user_a_id AND f.user_b_id = ?) "
@@ -425,6 +426,8 @@ public class FriendDAO {
                     user.setFullName(rs.getString("full_name"));
                     user.setAvatar(rs.getString("avatar"));
                     user.setShowOnline(rs.getInt("show_online"));
+                    Date birthday = rs.getDate("birthday");
+                    user.setBirthday(birthday == null ? null : birthday.toLocalDate());
 
                     friends.add(user);
                 }
