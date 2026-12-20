@@ -1,7 +1,10 @@
 package com.iwish.server.controller;
 
+import com.iwish.server.db.ItemDAO;
 import com.iwish.server.model.CatalogEntry;
+import com.iwish.server.model.CatalogItem;
 import com.iwish.server.ui.Fx;
+import com.iwish.server.util.ServerLog;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -20,6 +23,7 @@ import javafx.scene.layout.HBox;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 
 /** S06 Catalog manager -> Catalog.fxml */
@@ -43,9 +47,9 @@ public class CatalogController extends ServerPageController {
     @FXML private Button saveButton;
     @FXML private Button clearButton;
 
-    // The catalog data access belongs to the catalog card (Ahmed). Until its DAO is in this
-    // screen stays unconnected: it shows an empty table and says so, and it never guesses at a
-    // data source of its own.
+    // The table holds CatalogEntry records, but the database layer works with CatalogItem beans,
+    // so refresh() copies one into the other.
+    private final ItemDAO itemDao = new ItemDAO();
     private int editingId; // 0 = adding a new item
 
     @FXML
@@ -86,6 +90,10 @@ public class CatalogController extends ServerPageController {
             {
                 edit.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
                 delete.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
+                // ItemDAO has addItem, listAll and findById only, so editing and deleting are off
+                // until those two methods exist. The buttons stay visible but do nothing.
+                edit.setDisable(true);
+                delete.setDisable(true);
                 edit.setOnAction(event -> loadIntoForm(getTableView().getItems().get(getIndex())));
                 delete.setOnAction(event -> confirmDelete(getTableView().getItems().get(getIndex())));
                 box.setAlignment(Pos.CENTER_RIGHT);
@@ -125,12 +133,24 @@ public class CatalogController extends ServerPageController {
 
     @Override
     public void refresh() {
-        show(List.of());
-        catalogTable.setPlaceholder(placeholder("The catalog is not connected yet"));
+        // Database work always runs on a worker thread (Fx.async), never on the JavaFX thread.
+        Fx.async(() -> {
+            List<CatalogEntry> rows = new ArrayList<>();
+            for (CatalogItem item : itemDao.listAll()) {
+                rows.add(new CatalogEntry(item.getId(), item.getName(), item.getDescription(),
+                        item.getCategory(), item.getPrice()));
+            }
+            return rows;
+        }, this::show, error -> {
+            ServerLog.error("Catalog: " + error.getMessage());
+            show(List.of());
+            catalogTable.setPlaceholder(placeholder("The catalog could not be loaded"));
+        });
     }
 
     private void show(List<CatalogEntry> items) {
         catalogTable.setItems(FXCollections.observableArrayList(items));
+        catalogTable.setPlaceholder(placeholder("The catalog is empty"));
         itemCount.setText(String.valueOf(items.size()));
     }
 
@@ -192,20 +212,40 @@ public class CatalogController extends ServerPageController {
             return;
         }
 
-        // No DAO here yet: the catalog card (Ahmed) owns the data access.
-        showFormError("The catalog is not connected yet, so nothing can be saved.");
+        // This screen has no image field, so image_path is left empty (null).
+        saveButton.setDisable(true);
+        Fx.async(() -> itemDao.addItem(name, description, category, price, null), result -> {
+            saveButton.setDisable(false);
+            if (result.ok) {
+                clearForm();
+                showFormMessage("Item added to the catalog.", false);
+                refresh();
+            } else {
+                showFormError("Could not add the item (" + result.code + ").");
+            }
+        }, error -> {
+            saveButton.setDisable(false);
+            ServerLog.error("Catalog save: " + error.getMessage());
+            showFormError("Could not add the item: " + error.getMessage());
+        });
     }
 
     // ---------- delete ----------
 
     private void confirmDelete(CatalogEntry item) {
-        // Unreachable while the catalog screen is unconnected: the table is always empty.
+        // Nothing to do yet: ItemDAO has no delete method (the row buttons are disabled).
+    }
+
+    private void showFormMessage(String message, boolean error) {
+        formError.setText(message);
+        formError.getStyleClass().removeAll("error-text", "text-mint");
+        formError.getStyleClass().add(error ? "error-text" : "text-mint");
+        formError.setVisible(true);
+        formError.setManaged(true);
     }
 
     private void showFormError(String message) {
-        formError.setText(message);
-        formError.setVisible(true);
-        formError.setManaged(true);
+        showFormMessage(message, true);
     }
 
     private void hideFormError() {
