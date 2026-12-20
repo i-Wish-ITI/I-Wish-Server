@@ -28,6 +28,7 @@ public class ChatHandler {
     private final FriendDAO friends = new FriendDAO();
     private final UserDAO users = new UserDAO();
     private final ChatFiles chats = new ChatFiles();
+    private final GiftChatHandler giftChats = new GiftChatHandler();
 
     public void registerAll(RequestRouter router) {
         router.register(Protocol.GET_CHATS, this::getChats);
@@ -42,7 +43,8 @@ public class ChatHandler {
 
     // ---------- GET_CHATS ----------
 
-    /** Every friend with the last message of your chat, newest chat first, then friends you never wrote to. */
+    /** Every friend with the last message of your chat, newest chat first, then friends you never wrote to.
+     *  The secret gift chats you are in come next to them, for the same list on screen. */
     String getChats(Message request, ClientHandler client) throws Exception {
         int me = client.userId();
         List<Map<String, Object>> withMessages = new ArrayList<>();
@@ -72,6 +74,7 @@ public class ChatHandler {
         withMessages.addAll(without); // already sorted by name by getFriends
         Map<String, Object> reply = new LinkedHashMap<>();
         reply.put("chats", withMessages);
+        reply.put("gift_chats", giftChats.chatsOf(me));
         return Message.ok(idOf(request), reply).toLine();
     }
 
