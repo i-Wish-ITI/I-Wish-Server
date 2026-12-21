@@ -90,10 +90,10 @@ public class CatalogController extends ServerPageController {
             {
                 edit.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
                 delete.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
-                // ItemDAO has addItem, listAll and findById only, so editing and deleting are off
-                // until those two methods exist. The buttons stay visible but do nothing.
-                edit.setDisable(true);
-                delete.setDisable(true);
+                // Both buttons work on the row selected in the table, so they stay disabled
+                // until a row is selected.
+                edit.disableProperty().bind(catalogTable.getSelectionModel().selectedItemProperty().isNull());
+                delete.disableProperty().bind(catalogTable.getSelectionModel().selectedItemProperty().isNull());
                 edit.setOnAction(event -> loadIntoForm(getTableView().getItems().get(getIndex())));
                 delete.setOnAction(event -> confirmDelete(getTableView().getItems().get(getIndex())));
                 box.setAlignment(Pos.CENTER_RIGHT);
@@ -214,6 +214,30 @@ public class CatalogController extends ServerPageController {
 
         // This screen has no image field, so image_path is left empty (null).
         saveButton.setDisable(true);
+        if (editingId != 0) {
+            // Edit mode: loadIntoForm() put a row in the form, so save it back to that same item.
+            int itemId = editingId; // read now: clearForm() sets editingId back to 0
+            Fx.async(() -> {
+                // The form has no image field, so keep the picture the item already has.
+                CatalogItem current = itemDao.findById(itemId);
+                String imagePath = current == null ? null : current.getImagePath();
+                return itemDao.updateCatalog(itemId, name, description, category, price, imagePath);
+            }, result -> {
+                saveButton.setDisable(false);
+                if (result.ok) {
+                    clearForm(); // leaves edit mode
+                    showFormMessage("Item saved.", false);
+                    refresh();
+                } else {
+                    showFormError("Could not save the item (" + result.code + ").");
+                }
+            }, error -> {
+                saveButton.setDisable(false);
+                ServerLog.error("Catalog save: " + error.getMessage());
+                showFormError("Could not save the item: " + error.getMessage());
+            });
+            return;
+        }
         Fx.async(() -> itemDao.addItem(name, description, category, price, null), result -> {
             saveButton.setDisable(false);
             if (result.ok) {
@@ -233,7 +257,28 @@ public class CatalogController extends ServerPageController {
     // ---------- delete ----------
 
     private void confirmDelete(CatalogEntry item) {
-        // Nothing to do yet: ItemDAO has no delete method (the row buttons are disabled).
+        boolean confirmed = Fx.confirm("Delete item",
+                "Delete \"" + item.name() + "\" from the catalog? This cannot be undone.", "Delete");
+        if (!confirmed) {
+            return;
+        }
+        Fx.async(() -> itemDao.deleteCatalog(item.id()), result -> {
+            if (result.ok) {
+                if (editingId == item.id()) {
+                    clearForm(); // the row being edited is gone
+                }
+                showFormMessage("Item deleted.", false);
+                refresh();
+            } else if (ItemDAO.HAS_WISHES.equals(result.code)) {
+                showFormError("This item is on " + result.wishCount
+                        + " wish list(s), so it cannot be deleted.");
+            } else {
+                showFormError("Could not delete the item (" + result.code + ").");
+            }
+        }, error -> {
+            ServerLog.error("Catalog delete: " + error.getMessage());
+            showFormError("Could not delete the item: " + error.getMessage());
+        });
     }
 
     private void showFormMessage(String message, boolean error) {
