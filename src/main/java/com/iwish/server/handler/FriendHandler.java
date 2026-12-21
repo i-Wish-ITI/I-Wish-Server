@@ -137,7 +137,8 @@ public class FriendHandler {
         friendObj.put("id", originalSender.getId());
         friendObj.put("full_name", originalSender.getFullName());
         friendObj.put("avatar", originalSender.getAvatar());
-        friendObj.put("online", client.service().isOnline(originalSender.getId()));
+        friendObj.put("online", originalSender.getShowOnline() == 1
+                && client.service().isOnline(originalSender.getId()));
 
         Map<String, Object> ok = new LinkedHashMap<>();
         ok.put("friend", friendObj);

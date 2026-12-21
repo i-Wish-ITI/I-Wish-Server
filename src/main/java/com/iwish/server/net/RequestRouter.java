@@ -49,7 +49,11 @@ public final class RequestRouter {
 
         int id = request.getId() == null ? 0 : request.getId();
         String type = request.getType() == null ? "" : request.getType();
-        ServerLog.info("REQ " + type + " id " + id + " from " + who(client));
+        // PING comes every few seconds from every client, it would push the real lines out of the log
+        boolean quiet = PING.equals(type);
+        if (!quiet) {
+            ServerLog.info("REQ " + type + " id " + id + " from " + who(client));
+        }
 
         // The session rule: who is asking is the userId stored on this connection after LOGIN.
         // A userId inside the request data is ignored, always.
@@ -70,7 +74,9 @@ public final class RequestRouter {
 
         try {
             String reply = handler.handle(request, client);
-            ServerLog.info("REP " + type + " id " + id + " sent to " + who(client));
+            if (!quiet) {
+                ServerLog.info("REP " + type + " id " + id + " sent to " + who(client));
+            }
             return reply;
         } catch (Exception e) {
             logFailure(type, e);

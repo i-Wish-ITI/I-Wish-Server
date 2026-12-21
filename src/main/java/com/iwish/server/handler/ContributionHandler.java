@@ -174,7 +174,12 @@ public class ContributionHandler {
 
     String markRead(Message request, ClientHandler client) throws SQLException {
         int id = idOf(request);
-        MarkReadData data = request.getData(MarkReadData.class);
+        MarkReadData data;
+        try {
+            data = request.getData(MarkReadData.class);
+        } catch (RuntimeException e) {
+            return invalid(id, "notification_id");
+        }
         if (data == null) {
             return invalid(id, "notification_id");
         }
@@ -229,9 +234,24 @@ public class ContributionHandler {
         }
     }
 
-    /** Stores the notification, then pushes it if that user is online. Offline users read it later. */
+    /**
+     * Stores the notification, then pushes it if that user is online. Offline users read it later.
+     * One that fails is logged and skipped, so the others (the owner's GIFT_READY too) still go out.
+     */
     private void notify(int userId, String type, Integer wishId, int fromUserId, String fromName,
-                        String message, BigDecimal amount, Integer percent) throws SQLException {
+                        String message, BigDecimal amount, Integer percent) {
+        if (message.length() > 500) {
+            message = message.substring(0, 497) + "..."; // the column is VARCHAR(500)
+        }
+        try {
+            store(userId, type, wishId, fromUserId, fromName, message, amount, percent);
+        } catch (SQLException | RuntimeException e) {
+            System.err.println(type + " notice for user " + userId + " failed: " + e.getMessage());
+        }
+    }
+
+    private void store(int userId, String type, Integer wishId, int fromUserId, String fromName,
+                       String message, BigDecimal amount, Integer percent) throws SQLException {
         int notificationId = notifications.create(userId, type, wishId, fromUserId,
                 message, amount, percent, null);
         Notification row = new Notification(notificationId, type, message, wishId,
