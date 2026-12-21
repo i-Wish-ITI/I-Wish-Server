@@ -29,6 +29,7 @@ public class Db {
             }
             con.setAutoCommit(false);
             try {
+                moveOldChats();
                 runScript(con, "/db/schema.sql");
                 runScript(con, "/db/seed.sql");
                 con.commit();
@@ -36,6 +37,17 @@ public class Db {
                 con.rollback();
                 throw e;
             }
+        }
+    }
+
+    /**
+     * A new database starts from the seed ids again, so chat files left from an old one would show
+     * up in the new users' chats. They are moved aside, not deleted.
+     */
+    private static void moveOldChats() throws IOException {
+        java.nio.file.Path chats = java.nio.file.Paths.get("data", "chats");
+        if (java.nio.file.Files.isDirectory(chats)) {
+            java.nio.file.Files.move(chats, chats.resolveSibling("chats-old-" + System.currentTimeMillis()));
         }
     }
 

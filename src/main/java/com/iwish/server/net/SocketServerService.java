@@ -122,13 +122,13 @@ public final class SocketServerService implements ServerService {
         }
 
         running = false;
-        List<ClientHandler> closing = closeEveryClient(); // first the clients, so nobody is left hanging
-        closeQuietly(serverSocket); // then the port, which makes the accept loop exit
+        closeQuietly(serverSocket); // first the port, which makes the accept loop exit
         serverSocket = null;
         startedAt = null;
-
-        joinThread(acceptThread, "accept");
+        joinThread(acceptThread, "accept"); // so no client can connect while the others are closed
         acceptThread = null;
+
+        List<ClientHandler> closing = closeEveryClient();
         for (ClientHandler handler : closing) {
             joinThread(handler.thread(), "client");
         }

@@ -77,7 +77,8 @@ public class ContributionDAO {
     }
 
     public ContributionResult add(int wishId, int contributorId, BigDecimal amount) throws SQLException {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0
+                || amount.stripTrailingZeros().scale() > 2) { // piasters at most, the column keeps 2
             return ContributionResult.error("INVALID_DATA");
         }
 

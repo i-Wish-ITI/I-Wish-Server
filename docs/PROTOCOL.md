@@ -33,7 +33,6 @@ The same file lives in both repos (client and server). Change it in both, in the
 | GET_PROFILE | - | profile | - | C16 |
 | UPDATE_PROFILE | full_name, birthday, avatar, show_online | profile | INVALID_DATA | C16 |
 | CHANGE_PASSWORD | old_password, new_password | - | WRONG_PASSWORD, INVALID_DATA | C16 |
-| GET_HOME_SUMMARY | - | counts{wishes,friends,unread}, open_friend_items[3], latest_notifications[3] | - | C03 |
 | SEARCH_USERS | query (2+ letters) | users[{id, full_name, email, avatar, relation}] where relation = NONE, PENDING_SENT, PENDING_RECEIVED or FRIEND (never yourself) | - | C06 |
 | SEND_FRIEND_REQUEST | to_user_id | request_id | ALREADY_FRIENDS, ALREADY_PENDING | C06 |
 | GET_REQUESTS | - | received[], sent[] | - | C05 |
@@ -47,7 +46,7 @@ The same file lives in both repos (client and server). Change it in both, in the
 | DELETE_WISH | wish_id | - | NOT_OWNER, HAS_CONTRIBUTIONS{count,total} | C09 |
 | GET_MY_WISHES | - | items[{id, name, image_path, price, note, collected, percent, status}] (no contributor names) | - | C07 |
 | GET_FRIEND_WISHES | friend_id | items[{... , collected, percent, status, contributors[{id, full_name, amount}]}] | NOT_FRIENDS | C10 |
-| GET_FEED | - | items[{... , collected, percent, status, contributors[{id, full_name, amount}]}] | - | - |
+| GET_FEED | - | items[{... , collected, percent, status, contributors[{id, full_name, amount}]}], the open wishes of all friends | - | C03 |
 | CONTRIBUTE | wish_id, amount | collected, percent, status | AMOUNT_TOO_SMALL{min}, AMOUNT_TOO_BIG{max}, ITEM_COMPLETE, NOT_FRIENDS, IS_OWNER | C11 |
 | GET_COMPLETION | wish_id | item, contributors[{full_name, amount}], video_key (owner only, status FUNDED) | NOT_OWNER, NOT_FUNDED | C15 |
 | GET_CHATS | - | chats[{friend_id, full_name, avatar, online, last_from, last_text, last_time}], gift_chats[{wish_id, name, owner_name, last_from, last_from_name, last_text, last_time}] | - | C12 |
