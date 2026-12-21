@@ -18,6 +18,14 @@ You need JDK 17 or newer.
 2. Press Start server at the top of the window. The status changes to RUNNING.
 3. The address next to the status (for example 192.168.1.20:5005) is what the clients type on their sign in screen.
 
+To run it without NetBeans, build the JAR with `mvn -Pjar package` and start it with:
+
+```
+java -jar target/iwish-server.jar
+```
+
+The JAR works on Windows, Linux and Apple silicon Macs. The `data` folder is made in the folder you start it from.
+
 All the PCs must be on the same network. If a client can't connect, allow port 5005 in the firewall of the server PC.
 
 ## Database
