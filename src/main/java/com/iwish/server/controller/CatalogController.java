@@ -217,7 +217,12 @@ public class CatalogController extends ServerPageController {
         if (editingId != 0) {
             // Edit mode: loadIntoForm() put a row in the form, so save it back to that same item.
             int itemId = editingId; // read now: clearForm() sets editingId back to 0
-            Fx.async(() -> itemDao.updateCatalog(itemId, name, description, category, price, null), result -> {
+            Fx.async(() -> {
+                // The form has no image field, so keep the picture the item already has.
+                CatalogItem current = itemDao.findById(itemId);
+                String imagePath = current == null ? null : current.getImagePath();
+                return itemDao.updateCatalog(itemId, name, description, category, price, imagePath);
+            }, result -> {
                 saveButton.setDisable(false);
                 if (result.ok) {
                     clearForm(); // leaves edit mode
