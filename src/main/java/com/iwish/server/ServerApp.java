@@ -10,12 +10,23 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 public class ServerApp extends Application {
 
+    private static final String[] FONTS = {
+        "Manrope-Medium.ttf", "Manrope-Bold.ttf", "Manrope-ExtraBold.ttf",
+        "Sora-Regular.ttf", "Sora-SemiBold.ttf", "Sora-Bold.ttf"
+    };
+
     @Override
     public void start(Stage stage) throws Exception {
+        // The @font-face lines in theme.css do not work when the project folder has a space in its path
+        for (String f : FONTS) {
+            Font.loadFont(getClass().getResourceAsStream("fonts/" + f), 14);
+        }
+
         Db.init();
         // Server core card: the real socket server is installed once, before the window opens.
         // It opens no port until the Start button is pressed.

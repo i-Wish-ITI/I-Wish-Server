@@ -62,6 +62,34 @@ public class NotificationDAO {
         return list;
     }
 
+    /** The congratulations clip stored on a wish's GIFT_READY row, or null when that row has none. */
+    public String giftReadyVideoKey(int wishId, int ownerId) throws SQLException {
+        String sql = "SELECT video_key FROM notifications "
+                + "WHERE wish_item_id = ? AND user_id = ? AND type = 'GIFT_READY' "
+                + "AND video_key IS NOT NULL ORDER BY id DESC FETCH FIRST 1 ROWS ONLY";
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, wishId);
+            ps.setInt(2, ownerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    /** For the Alerts badge, sent with the LOGIN reply. */
+    public int countUnread(int userId) throws SQLException {
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0")) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
     public boolean markRead(int notificationId, int userId) throws SQLException {
         try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(

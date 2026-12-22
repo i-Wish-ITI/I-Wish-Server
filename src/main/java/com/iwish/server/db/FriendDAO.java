@@ -6,6 +6,7 @@ import com.iwish.server.model.User;
 import com.iwish.server.model.UserSearchResult;
 import com.iwish.server.net.Protocol;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,7 +25,7 @@ public class FriendDAO {
             this.requestId = requestId;
             this.code = code;
         }
-
+        
         public boolean ok() {
             return code == null;
         }
@@ -194,6 +195,15 @@ public class FriendDAO {
                         return null;
                     }
                     throw e;
+                }
+
+                // If they had also sent us a request, it is answered too, or it stays pending forever
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE friend_requests SET status = 'ACCEPTED' "
+                      + "WHERE sender_id = ? AND receiver_id = ? AND status = 'PENDING'")) {
+                    ps.setInt(1, receiverId);
+                    ps.setInt(2, senderId);
+                    ps.executeUpdate();
                 }
 
                 // Load sender's User inside the same transaction
@@ -404,7 +414,7 @@ public class FriendDAO {
         List<User> friends = new ArrayList<>();
         
         String sql =
-                "SELECT u.id, u.full_name, u.avatar, u.show_online "
+                "SELECT u.id, u.full_name, u.avatar, u.show_online, u.birthday "
               + "FROM users u "
               + "JOIN friendships f "
               + "ON (u.id = f.user_a_id AND f.user_b_id = ?) "
@@ -425,6 +435,8 @@ public class FriendDAO {
                     user.setFullName(rs.getString("full_name"));
                     user.setAvatar(rs.getString("avatar"));
                     user.setShowOnline(rs.getInt("show_online"));
+                    Date birthday = rs.getDate("birthday");
+                    user.setBirthday(birthday == null ? null : birthday.toLocalDate());
 
                     friends.add(user);
                 }

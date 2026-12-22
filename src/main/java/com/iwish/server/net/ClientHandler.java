@@ -1,7 +1,14 @@
 package com.iwish.server.net;
 
 import com.iwish.server.handler.AuthHandler;
+import com.iwish.server.handler.CatalogHandler;
+import com.iwish.server.handler.FriendHandler;
+import com.iwish.server.handler.GiftChatHandler;
+import com.iwish.server.handler.ImageHandler;
+import com.iwish.server.handler.ChatHandler;
+import com.iwish.server.handler.ContributionHandler;
 import com.iwish.server.handler.ProfileHandler;
+import com.iwish.server.handler.WishHandler;
 import com.iwish.server.util.ServerLog;
 
 import java.io.BufferedReader;
@@ -42,6 +49,13 @@ public final class ClientHandler {
                 new LinkedHashMap<>()).toLine());
         new AuthHandler().registerAll(router);
         new ProfileHandler().registerAll(router);
+        new FriendHandler().registerAll(router);
+        new WishHandler().registerAll(router);
+        new ImageHandler().registerAll(router);
+        new ChatHandler().registerAll(router);
+        new GiftChatHandler().registerAll(router);
+        new ContributionHandler().registerAll(router);
+        new CatalogHandler().registerAll(router);
         return router;
     }
 
@@ -54,6 +68,9 @@ public final class ClientHandler {
 
     /** When the socket was accepted, for the "Since" column in the admin window. */
     private final LocalDateTime connectedAt = LocalDateTime.now();
+
+    /** When the last line arrived (System.nanoTime), so a dead connection can be told from a live one. */
+    private volatile long lastHeard = System.nanoTime();
 
     /** The signed-in user on this connection, or null before LOGIN. */
     private volatile Integer userId;
@@ -115,6 +132,16 @@ public final class ClientHandler {
         return true;
     }
 
+    /** True when that user is signed in on some connection right now. */
+    public boolean isOnline(int userId) {
+        return service.isOnline(userId);
+    }
+
+    /** Sends a push to another signed in user. False when that user is not online. */
+    public boolean pushTo(int userId, Message message) {
+        return service.push(userId, message);
+    }
+
     /** Called by the LOGOUT handler: the connection stays open, the session does not. */
     public void signOut() {
         service.unregister(this);
@@ -129,6 +156,7 @@ public final class ClientHandler {
         try {
             String line;
             while ((line = in.readLine()) != null) {
+                lastHeard = System.nanoTime();
                 if (line.isBlank()) {
                     continue; // an empty line is not a request
                 }
@@ -201,5 +229,14 @@ public final class ClientHandler {
 
     public boolean isOpen() {
         return !closed.get();
+    }
+
+    /** True when even the PINGs stopped, so the client most likely lost its network. */
+    boolean isStale() {
+        return System.nanoTime() - lastHeard > Protocol.STALE_MS * 1_000_000L;
+    }
+    
+    public SocketServerService service() {
+        return service;
     }
 }

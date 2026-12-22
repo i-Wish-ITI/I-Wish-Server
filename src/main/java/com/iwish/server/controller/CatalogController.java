@@ -1,7 +1,11 @@
 package com.iwish.server.controller;
 
+import com.iwish.server.db.ItemDAO;
 import com.iwish.server.model.CatalogEntry;
+import com.iwish.server.model.CatalogItem;
 import com.iwish.server.ui.Fx;
+import com.iwish.server.util.CatalogImporter;
+import com.iwish.server.util.ServerLog;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -18,8 +22,10 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.List;
 
 /** S06 Catalog manager -> Catalog.fxml */
@@ -34,6 +40,9 @@ public class CatalogController extends ServerPageController {
     @FXML private TableColumn<CatalogEntry, BigDecimal> colCatPrice;
     @FXML private TableColumn<CatalogEntry, Void> colCatActions;
 
+    @FXML private Label importMessage;
+    @FXML private Button importButton;
+
     @FXML private Label formTitle;
     @FXML private TextField nameField;
     @FXML private TextArea descriptionArea;
@@ -43,9 +52,9 @@ public class CatalogController extends ServerPageController {
     @FXML private Button saveButton;
     @FXML private Button clearButton;
 
-    // The catalog data access belongs to the catalog card (Ahmed). Until its DAO is in this
-    // screen stays unconnected: it shows an empty table and says so, and it never guesses at a
-    // data source of its own.
+    // The table holds CatalogEntry records, but the database layer works with CatalogItem beans,
+    // so refresh() copies one into the other.
+    private final ItemDAO itemDao = new ItemDAO();
     private int editingId; // 0 = adding a new item
 
     @FXML
@@ -86,6 +95,10 @@ public class CatalogController extends ServerPageController {
             {
                 edit.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
                 delete.getStyleClass().addAll("btn-ghost", "btn-quiet", "btn-sm", "btn-icon");
+                // Both buttons work on the row selected in the table, so they stay disabled
+                // until a row is selected.
+                edit.disableProperty().bind(catalogTable.getSelectionModel().selectedItemProperty().isNull());
+                delete.disableProperty().bind(catalogTable.getSelectionModel().selectedItemProperty().isNull());
                 edit.setOnAction(event -> loadIntoForm(getTableView().getItems().get(getIndex())));
                 delete.setOnAction(event -> confirmDelete(getTableView().getItems().get(getIndex())));
                 box.setAlignment(Pos.CENTER_RIGHT);
@@ -110,6 +123,7 @@ public class CatalogController extends ServerPageController {
         });
         saveButton.setOnAction(event -> save());
         clearButton.setOnAction(event -> clearForm());
+        importButton.setOnAction(event -> importFromWeb());
         clearForm();
     }
 
@@ -125,12 +139,24 @@ public class CatalogController extends ServerPageController {
 
     @Override
     public void refresh() {
-        show(List.of());
-        catalogTable.setPlaceholder(placeholder("The catalog is not connected yet"));
+        // Database work always runs on a worker thread (Fx.async), never on the JavaFX thread.
+        Fx.async(() -> {
+            List<CatalogEntry> rows = new ArrayList<>();
+            for (CatalogItem item : itemDao.listAll()) {
+                rows.add(new CatalogEntry(item.getId(), item.getName(), item.getDescription(),
+                        item.getCategory(), item.getPrice()));
+            }
+            return rows;
+        }, this::show, error -> {
+            ServerLog.error("Catalog: " + error.getMessage());
+            show(List.of());
+            catalogTable.setPlaceholder(placeholder("The catalog could not be loaded"));
+        });
     }
 
     private void show(List<CatalogEntry> items) {
         catalogTable.setItems(FXCollections.observableArrayList(items));
+        catalogTable.setPlaceholder(placeholder("The catalog is empty"));
         itemCount.setText(String.valueOf(items.size()));
     }
 
@@ -192,20 +218,116 @@ public class CatalogController extends ServerPageController {
             return;
         }
 
-        // No DAO here yet: the catalog card (Ahmed) owns the data access.
-        showFormError("The catalog is not connected yet, so nothing can be saved.");
+        // This screen has no image field, so image_path is left empty (null).
+        saveButton.setDisable(true);
+        if (editingId != 0) {
+            // Edit mode: loadIntoForm() put a row in the form, so save it back to that same item.
+            int itemId = editingId; // read now: clearForm() sets editingId back to 0
+            Fx.async(() -> {
+                // The form has no image field, so keep the picture the item already has.
+                CatalogItem current = itemDao.findById(itemId);
+                String imagePath = current == null ? null : current.getImagePath();
+                return itemDao.updateCatalog(itemId, name, description, category, price, imagePath);
+            }, result -> {
+                saveButton.setDisable(false);
+                if (result.ok) {
+                    clearForm(); // leaves edit mode
+                    showFormMessage("Item saved.", false);
+                    refresh();
+                } else {
+                    showFormError("Could not save the item (" + result.code + ").");
+                }
+            }, error -> {
+                saveButton.setDisable(false);
+                ServerLog.error("Catalog save: " + error.getMessage());
+                showFormError("Could not save the item: " + error.getMessage());
+            });
+            return;
+        }
+        Fx.async(() -> itemDao.addItem(name, description, category, price, null), result -> {
+            saveButton.setDisable(false);
+            if (result.ok) {
+                clearForm();
+                showFormMessage("Item added to the catalog.", false);
+                refresh();
+            } else {
+                showFormError("Could not add the item (" + result.code + ").");
+            }
+        }, error -> {
+            saveButton.setDisable(false);
+            ServerLog.error("Catalog save: " + error.getMessage());
+            showFormError("Could not add the item: " + error.getMessage());
+        });
+    }
+
+    // ---------- import from web ----------
+
+    private void importFromWeb() {
+        importButton.setDisable(true);
+        showImportMessage("Importing...", "muted");
+        Fx.async(() -> new CatalogImporter().importAll(), result -> {
+            importButton.setDisable(false);
+            if (result.added() == 0) {
+                showImportMessage("No new items on " + result.service() + ".", "muted");
+            } else {
+                showImportMessage(result.added() + (result.added() == 1 ? " new item" : " new items")
+                        + " added from " + result.service() + ".", "text-mint");
+            }
+            refresh();
+        }, error -> {
+            importButton.setDisable(false);
+            ServerLog.error("Import from web: " + error);
+            showImportMessage(error instanceof IOException
+                    ? "Can't reach the web service." : "The import failed, see Logs.", "error-text");
+            refresh(); // some items may be in already
+        });
+    }
+
+    private void showImportMessage(String message, String style) {
+        importMessage.setText(message);
+        importMessage.getStyleClass().removeAll("muted", "text-mint", "error-text");
+        importMessage.getStyleClass().add(style);
+        importMessage.setVisible(true);
+        importMessage.setManaged(true);
     }
 
     // ---------- delete ----------
 
     private void confirmDelete(CatalogEntry item) {
-        // Unreachable while the catalog screen is unconnected: the table is always empty.
+        boolean confirmed = Fx.confirm("Delete item",
+                "Delete \"" + item.name() + "\" from the catalog? This cannot be undone.", "Delete");
+        if (!confirmed) {
+            return;
+        }
+        Fx.async(() -> itemDao.deleteCatalog(item.id()), result -> {
+            if (result.ok) {
+                if (editingId == item.id()) {
+                    clearForm(); // the row being edited is gone
+                }
+                showFormMessage("Item deleted.", false);
+                refresh();
+            } else if (ItemDAO.HAS_WISHES.equals(result.code)) {
+                showFormError("This item is on " + result.wishCount
+                        + " wish list(s), so it cannot be deleted.");
+            } else {
+                showFormError("Could not delete the item (" + result.code + ").");
+            }
+        }, error -> {
+            ServerLog.error("Catalog delete: " + error.getMessage());
+            showFormError("Could not delete the item: " + error.getMessage());
+        });
+    }
+
+    private void showFormMessage(String message, boolean error) {
+        formError.setText(message);
+        formError.getStyleClass().removeAll("error-text", "text-mint");
+        formError.getStyleClass().add(error ? "error-text" : "text-mint");
+        formError.setVisible(true);
+        formError.setManaged(true);
     }
 
     private void showFormError(String message) {
-        formError.setText(message);
-        formError.setVisible(true);
-        formError.setManaged(true);
+        showFormMessage(message, true);
     }
 
     private void hideFormError() {
