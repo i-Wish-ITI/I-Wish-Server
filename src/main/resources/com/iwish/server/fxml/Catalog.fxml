@@ -38,9 +38,9 @@
             <Label fx:id="importMessage" managed="false" maxWidth="1.7976931348623157E308" styleClass="muted" text="" visible="false" wrapText="true" />
             <TableView fx:id="catalogTable" fixedCellSize="52.0" prefHeight="560.0" styleClass="data-table" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="colCatName" minWidth="70.0" prefWidth="340.0" text="Name" />
-                  <TableColumn fx:id="colCatCategory" maxWidth="140.0" minWidth="102.0" prefWidth="120.0" text="Category" />
-                  <TableColumn fx:id="colCatPrice" maxWidth="150.0" minWidth="104.0" prefWidth="120.0" text="Price" />
+                  <TableColumn fx:id="colCatName" minWidth="64.0" prefWidth="340.0" text="Name" />
+                  <TableColumn fx:id="colCatCategory" maxWidth="140.0" minWidth="112.0" prefWidth="120.0" text="Category" />
+                  <TableColumn fx:id="colCatPrice" maxWidth="150.0" minWidth="102.0" prefWidth="120.0" text="Price" />
                   <TableColumn fx:id="colCatActions" maxWidth="120.0" minWidth="100.0" prefWidth="110.0" sortable="false" text="" />
                </columns>
                <columnResizePolicy>
