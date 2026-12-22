@@ -49,7 +49,7 @@ Demo accounts, all with the password `Password1`:
 
 - Dashboard: users, online clients, wishes, and the money collected so far.
 - Clients: who is connected now (Kick disconnects one of them) and everyone who has registered.
-- Catalog: the items users can wish for. Fill in New item and press Add item to add one. Import from web adds products from Fake Store API (or DummyJSON if it is not reachable) and needs internet on the server PC.
+- Catalog: the items users can wish for. Fill in New item and press Add item to add one. Choose picture takes a PNG or JPG from the PC (it is saved in data/images). Import from web adds products from Fake Store API (or DummyJSON if it is not reachable) and needs internet on the server PC.
 - Logs: every request the server gets, and any errors.
 - Stop server disconnects the clients and sends them back to the sign in screen. Nothing is lost, press Start server to continue.
 

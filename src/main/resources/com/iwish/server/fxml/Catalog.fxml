@@ -10,8 +10,10 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <HBox alignment="TOP_LEFT" spacing="20.0" styleClass="iw" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.iwish.server.controller.CatalogController">
@@ -36,18 +38,18 @@
             <Label fx:id="importMessage" managed="false" maxWidth="1.7976931348623157E308" styleClass="muted" text="" visible="false" wrapText="true" />
             <TableView fx:id="catalogTable" fixedCellSize="52.0" prefHeight="560.0" styleClass="data-table" VBox.vgrow="ALWAYS">
                <columns>
-                  <TableColumn fx:id="colCatName" minWidth="110.0" prefWidth="340.0" text="Name" />
-                  <TableColumn fx:id="colCatCategory" maxWidth="140.0" minWidth="120.0" prefWidth="120.0" text="Category" />
-                  <TableColumn fx:id="colCatPrice" maxWidth="150.0" minWidth="120.0" prefWidth="120.0" text="Price" />
-                  <TableColumn fx:id="colCatActions" maxWidth="120.0" minWidth="110.0" prefWidth="110.0" sortable="false" text="" />
+                  <TableColumn fx:id="colCatName" minWidth="70.0" prefWidth="340.0" text="Name" />
+                  <TableColumn fx:id="colCatCategory" maxWidth="140.0" minWidth="102.0" prefWidth="120.0" text="Category" />
+                  <TableColumn fx:id="colCatPrice" maxWidth="150.0" minWidth="104.0" prefWidth="120.0" text="Price" />
+                  <TableColumn fx:id="colCatActions" maxWidth="120.0" minWidth="100.0" prefWidth="110.0" sortable="false" text="" />
                </columns>
                <columnResizePolicy>
-                  <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN" />
+                  <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS" />
                </columnResizePolicy>
             </TableView>
          </children>
       </VBox>
-      <VBox maxWidth="320.0" minWidth="320.0" prefWidth="320.0" spacing="12.0" styleClass="card, card-pad">
+      <VBox maxWidth="320.0" minHeight="-Infinity" minWidth="320.0" prefWidth="320.0" spacing="12.0" styleClass="card, card-pad">
          <children>
             <Label fx:id="formTitle" styleClass="h2" text="New item" />
             <VBox spacing="6.0">
@@ -59,7 +61,7 @@
             <VBox spacing="6.0">
                <children>
                   <Label styleClass="field-label" text="Description" />
-                  <TextArea fx:id="descriptionArea" prefRowCount="3" promptText="A short description" styleClass="field-area" wrapText="true" />
+                  <TextArea fx:id="descriptionArea" minHeight="-Infinity" prefRowCount="2" promptText="A short description" styleClass="field-area" wrapText="true" />
                </children>
             </VBox>
             <VBox spacing="6.0">
@@ -84,7 +86,28 @@
                   <TextField fx:id="priceField" promptText="450" />
                </children>
             </VBox>
-            <Label fx:id="formError" maxWidth="1.7976931348623157E308" styleClass="error-text" text="" wrapText="true" managed="false" visible="false" />
+            <VBox spacing="6.0">
+               <children>
+                  <Label styleClass="field-label" text="Picture" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <StackPane maxHeight="88.0" maxWidth="88.0" minHeight="88.0" minWidth="88.0" prefHeight="88.0" prefWidth="88.0" styleClass="picture-box">
+                           <children>
+                              <Label fx:id="noPicture" styleClass="muted, tiny" text="No picture" />
+                              <ImageView fx:id="pictureView" fitHeight="80.0" fitWidth="80.0" pickOnBounds="true" preserveRatio="true" />
+                           </children>
+                        </StackPane>
+                        <VBox alignment="CENTER_LEFT" spacing="8.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Button fx:id="pictureButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-ghost, btn-sm" text="Choose picture" />
+                              <Button fx:id="removePictureButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-ghost, btn-sm" text="Remove" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+            <Label fx:id="formError" maxWidth="1.7976931348623157E308" minHeight="-Infinity" styleClass="error-text" text="" wrapText="true" managed="false" visible="false" />
             <HBox alignment="CENTER_LEFT" spacing="10.0">
                <children>
                   <Button fx:id="saveButton" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Add item" HBox.hgrow="ALWAYS" />

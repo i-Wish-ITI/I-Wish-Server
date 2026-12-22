@@ -35,15 +35,16 @@ public class ImageHandler {
             return Message.error(id, Protocol.INVALID_DATA).toLine();
         }
 
-        // Only allow images from the application's image resources, and the imported ones.
+        // Only allow images from the application's image resources, and the ones in
+        // data/images (imported, or picked by the admin).
         String path = data.imagePath;
-        boolean imported = path.matches("data/images/[a-z0-9-]+\\.(png|jpg)");
+        boolean saved = path.matches("data/images/[a-z0-9-]+\\.(png|jpg)");
 
-        if (!imported && !path.matches("/com/iwish/server/images/[a-zA-Z0-9_-]+\\.png")) {
+        if (!saved && !path.matches("/com/iwish/server/images/[a-zA-Z0-9_-]+\\.png")) {
             return Message.error(id, Protocol.INVALID_DATA).toLine();
         }
 
-        try (InputStream input = imported ? openFile(path) : ImageHandler.class.getResourceAsStream(path)) {
+        try (InputStream input = saved ? openFile(path) : ImageHandler.class.getResourceAsStream(path)) {
 
             if (input == null) {
                 return Message.error(id, Protocol.NOT_FOUND).toLine();
