@@ -20,6 +20,7 @@ public final class Protocol {
 
     public static final int PORT = 5005;
     public static final int PING_EVERY_MS = 10_000;   // client sends PING this often
+    public static final int STALE_MS = 15_000;        // no PING for this long: a new LOGIN takes the session
     public static final int TIMEOUT_MS = 30_000;      // server drops a client it has not heard from
 
     // One Gson for everything: full_name in JSON is fullName in Java,

@@ -8,6 +8,7 @@ The same file lives in both repos (client and server). Change it in both, in the
 - The server runs one thread per connected client.
 - Every message is one JSON object on one line, UTF-8, ending with `\n` (use Gson).
 - The client sends `PING` every 10 s; the server drops a client it has not heard from for 30 s.
+- `ALREADY_ONLINE` is for a live session. If the old one has been silent for 15 s, a new `LOGIN` takes its place.
 
 ## Message shapes
 
