@@ -5,6 +5,7 @@ import com.iwish.server.model.CatalogEntry;
 import com.iwish.server.model.CatalogItem;
 import com.iwish.server.ui.Fx;
 import com.iwish.server.util.CatalogImporter;
+import com.iwish.server.util.CatalogPictures;
 import com.iwish.server.util.ServerLog;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -20,11 +21,16 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,6 +54,10 @@ public class CatalogController extends ServerPageController {
     @FXML private TextArea descriptionArea;
     @FXML private ComboBox<String> categoryCombo;
     @FXML private TextField priceField;
+    @FXML private ImageView pictureView;
+    @FXML private Label noPicture;
+    @FXML private Button pictureButton;
+    @FXML private Button removePictureButton;
     @FXML private Label formError;
     @FXML private Button saveButton;
     @FXML private Button clearButton;
@@ -56,6 +66,10 @@ public class CatalogController extends ServerPageController {
     // so refresh() copies one into the other.
     private final ItemDAO itemDao = new ItemDAO();
     private int editingId; // 0 = adding a new item
+    private String savedPicture;  // image_path of the item in the form, null when it has none
+    private File chosenPicture;   // picked from the disk and not saved yet
+    private boolean keepPicture;  // false after Remove, or when another one is chosen
+    private File lastFolder;
 
     @FXML
     private void initialize() {
@@ -124,6 +138,8 @@ public class CatalogController extends ServerPageController {
         saveButton.setOnAction(event -> save());
         clearButton.setOnAction(event -> clearForm());
         importButton.setOnAction(event -> importFromWeb());
+        pictureButton.setOnAction(event -> choosePicture());
+        removePictureButton.setOnAction(event -> removePicture());
         clearForm();
     }
 
@@ -144,7 +160,7 @@ public class CatalogController extends ServerPageController {
             List<CatalogEntry> rows = new ArrayList<>();
             for (CatalogItem item : itemDao.listAll()) {
                 rows.add(new CatalogEntry(item.getId(), item.getName(), item.getDescription(),
-                        item.getCategory(), item.getPrice()));
+                        item.getCategory(), item.getPrice(), item.getImagePath()));
             }
             return rows;
         }, this::show, error -> {
@@ -171,6 +187,10 @@ public class CatalogController extends ServerPageController {
         descriptionArea.setText(item.description() == null ? "" : item.description());
         categoryCombo.setValue(item.category());
         priceField.setText(item.price().stripTrailingZeros().toPlainString());
+        savedPicture = item.imagePath();
+        chosenPicture = null;
+        keepPicture = true;
+        showPicture(openSaved(savedPicture));
         hideFormError();
     }
 
@@ -183,7 +203,68 @@ public class CatalogController extends ServerPageController {
         descriptionArea.clear();
         categoryCombo.setValue(null);
         priceField.clear();
+        savedPicture = null;
+        removePicture();
         hideFormError();
+    }
+
+    // ---------- picture ----------
+
+    private void choosePicture() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose a picture");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Pictures (PNG, JPG)",
+                "*.png", "*.jpg", "*.jpeg", "*.PNG", "*.JPG", "*.JPEG"));
+        if (lastFolder != null && lastFolder.isDirectory()) {
+            chooser.setInitialDirectory(lastFolder);
+        }
+        File file = chooser.showOpenDialog(pictureButton.getScene().getWindow());
+        if (file != null) {
+            lastFolder = file.getParentFile();
+            usePicture(file);
+        }
+    }
+
+    private void usePicture(File file) {
+        Image image = open(file.toURI().toString());
+        if (image.isError()) {
+            showFormError("This picture can't be opened. Use a PNG or JPG file.");
+            return; // the one that was there stays
+        }
+        chosenPicture = file;
+        keepPicture = false;
+        showPicture(image);
+        hideFormError();
+    }
+
+    private void removePicture() {
+        chosenPicture = null;
+        keepPicture = false;
+        showPicture(null);
+    }
+
+    /** With null the box says "No picture". */
+    private void showPicture(Image image) {
+        boolean has = image != null && !image.isError();
+        pictureView.setImage(has ? image : null);
+        noPicture.setVisible(!has);
+        removePictureButton.setDisable(!has);
+        pictureButton.setText(has ? "Change" : "Choose picture");
+    }
+
+    private static Image openSaved(String imagePath) {
+        if (imagePath == null) {
+            return null;
+        }
+        if (imagePath.startsWith("data/images/")) {
+            return open(new File(imagePath).toURI().toString());
+        }
+        URL url = CatalogController.class.getResource(imagePath);
+        return url == null ? null : open(url.toString());
+    }
+
+    private static Image open(String url) {
+        return new Image(url, 160, 160, true, true); // 80 px on the screen, sharp on a retina one
     }
 
     private void save() {
@@ -218,16 +299,29 @@ public class CatalogController extends ServerPageController {
             return;
         }
 
-        // This screen has no image field, so image_path is left empty (null).
+        // Read now: the form can change while the worker thread is saving
+        File newPicture = chosenPicture;
+        String oldPicture = savedPicture;
+        String kept = keepPicture ? savedPicture : null;
         saveButton.setDisable(true);
         if (editingId != 0) {
             // Edit mode: loadIntoForm() put a row in the form, so save it back to that same item.
             int itemId = editingId; // read now: clearForm() sets editingId back to 0
             Fx.async(() -> {
-                // The form has no image field, so keep the picture the item already has.
-                CatalogItem current = itemDao.findById(itemId);
-                String imagePath = current == null ? null : current.getImagePath();
-                return itemDao.updateCatalog(itemId, name, description, category, price, imagePath);
+                String imagePath = newPicture == null ? kept : CatalogPictures.save(newPicture);
+                boolean saved = false;
+                try {
+                    ItemDAO.CatalogMutationResult result =
+                            itemDao.updateCatalog(itemId, name, description, category, price, imagePath);
+                    saved = result.ok;
+                    return result;
+                } finally {
+                    if (!saved && newPicture != null) {
+                        CatalogPictures.delete(imagePath);
+                    } else if (saved && oldPicture != null && !oldPicture.equals(imagePath)) {
+                        CatalogPictures.delete(oldPicture);
+                    }
+                }
             }, result -> {
                 saveButton.setDisable(false);
                 if (result.ok) {
@@ -244,7 +338,19 @@ public class CatalogController extends ServerPageController {
             });
             return;
         }
-        Fx.async(() -> itemDao.addItem(name, description, category, price, null), result -> {
+        Fx.async(() -> {
+            String imagePath = newPicture == null ? null : CatalogPictures.save(newPicture);
+            boolean saved = false;
+            try {
+                ItemDAO.AddItemResult result = itemDao.addItem(name, description, category, price, imagePath);
+                saved = result.ok;
+                return result;
+            } finally {
+                if (!saved) {
+                    CatalogPictures.delete(imagePath);
+                }
+            }
+        }, result -> {
             saveButton.setDisable(false);
             if (result.ok) {
                 clearForm();
@@ -301,6 +407,7 @@ public class CatalogController extends ServerPageController {
         }
         Fx.async(() -> itemDao.deleteCatalog(item.id()), result -> {
             if (result.ok) {
+                CatalogPictures.delete(item.imagePath());
                 if (editingId == item.id()) {
                     clearForm(); // the row being edited is gone
                 }
