@@ -25,6 +25,7 @@ public class Db {
     public static void init() throws SQLException, IOException {   
         try (Connection con = connect()) {
             if (tableExists(con, "USERS")) {
+                addSourceColumns(con);
                 return;
             }
             con.setAutoCommit(false);
@@ -48,6 +49,19 @@ public class Db {
         java.nio.file.Path chats = java.nio.file.Paths.get("data", "chats");
         if (java.nio.file.Files.isDirectory(chats)) {
             java.nio.file.Files.move(chats, chats.resolveSibling("chats-old-" + System.currentTimeMillis()));
+        }
+    }
+
+    /** A database made before Import from web does not have these two columns yet. */
+    private static void addSourceColumns(Connection con) throws SQLException {
+        try (ResultSet rs = con.getMetaData().getColumns(null, "APP", "CATALOG_ITEMS", "SOURCE")) {
+            if (rs.next()) {
+                return;
+            }
+        }
+        try (Statement st = con.createStatement()) {
+            st.executeUpdate("ALTER TABLE catalog_items ADD COLUMN source_id VARCHAR(40)");
+            st.executeUpdate("ALTER TABLE catalog_items ADD COLUMN source VARCHAR(10) NOT NULL DEFAULT 'ADMIN'");
         }
     }
 

@@ -4,6 +4,7 @@ import com.iwish.server.db.ItemDAO;
 import com.iwish.server.model.CatalogEntry;
 import com.iwish.server.model.CatalogItem;
 import com.iwish.server.ui.Fx;
+import com.iwish.server.util.CatalogImporter;
 import com.iwish.server.util.ServerLog;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -21,6 +22,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -37,6 +39,9 @@ public class CatalogController extends ServerPageController {
     @FXML private TableColumn<CatalogEntry, String> colCatCategory;
     @FXML private TableColumn<CatalogEntry, BigDecimal> colCatPrice;
     @FXML private TableColumn<CatalogEntry, Void> colCatActions;
+
+    @FXML private Label importMessage;
+    @FXML private Button importButton;
 
     @FXML private Label formTitle;
     @FXML private TextField nameField;
@@ -118,6 +123,7 @@ public class CatalogController extends ServerPageController {
         });
         saveButton.setOnAction(event -> save());
         clearButton.setOnAction(event -> clearForm());
+        importButton.setOnAction(event -> importFromWeb());
         clearForm();
     }
 
@@ -252,6 +258,37 @@ public class CatalogController extends ServerPageController {
             ServerLog.error("Catalog save: " + error.getMessage());
             showFormError("Could not add the item: " + error.getMessage());
         });
+    }
+
+    // ---------- import from web ----------
+
+    private void importFromWeb() {
+        importButton.setDisable(true);
+        showImportMessage("Importing...", "muted");
+        Fx.async(() -> new CatalogImporter().importAll(), result -> {
+            importButton.setDisable(false);
+            if (result.added() == 0) {
+                showImportMessage("No new items on " + result.service() + ".", "muted");
+            } else {
+                showImportMessage(result.added() + (result.added() == 1 ? " new item" : " new items")
+                        + " added from " + result.service() + ".", "text-mint");
+            }
+            refresh();
+        }, error -> {
+            importButton.setDisable(false);
+            ServerLog.error("Import from web: " + error);
+            showImportMessage(error instanceof IOException
+                    ? "Can't reach the web service." : "The import failed, see Logs.", "error-text");
+            refresh(); // some items may be in already
+        });
+    }
+
+    private void showImportMessage(String message, String style) {
+        importMessage.setText(message);
+        importMessage.getStyleClass().removeAll("muted", "text-mint", "error-text");
+        importMessage.getStyleClass().add(style);
+        importMessage.setVisible(true);
+        importMessage.setManaged(true);
     }
 
     // ---------- delete ----------
