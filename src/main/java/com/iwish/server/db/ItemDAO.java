@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -145,8 +146,33 @@ public class ItemDAO {
         }
     }
 
+    /** The ids of the items that came from the web service, so they are not imported twice. */
+    public Set<String> importedIds() throws SQLException {
+        Set<String> ids = new HashSet<>();
+        try (Connection con = Db.connect();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT source_id FROM catalog_items WHERE source = 'API'");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ids.add(rs.getString(1));
+            }
+        }
+        return ids;
+    }
+
     public AddItemResult addItem(String name, String description, String category,
                                BigDecimal price, String imagePath) throws SQLException {
+        return insert(name, description, category, price, imagePath, "ADMIN", null);
+    }
+
+    /** An item from the web service (CatalogImporter). */
+    public AddItemResult addImported(String name, String description, String category,
+                               BigDecimal price, String imagePath, String sourceId) throws SQLException {
+        return insert(name, description, category, price, imagePath, "API", sourceId);
+    }
+
+    private AddItemResult insert(String name, String description, String category, BigDecimal price,
+                               String imagePath, String source, String sourceId) throws SQLException {
         if (name == null || name.trim().isEmpty() || name.trim().length() > 150) {
             return AddItemResult.error(Protocol.INVALID_DATA);
         }
@@ -169,8 +195,8 @@ public class ItemDAO {
         }
 
         String sql =
-                "INSERT INTO catalog_items (name, description, category, price, image_path) "
-              + "VALUES (?, ?, ?, ?, ?)";
+                "INSERT INTO catalog_items (name, description, category, price, image_path, source, source_id) "
+              + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = Db.connect();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -180,6 +206,8 @@ public class ItemDAO {
             ps.setString(3, cleanCategory);
             ps.setBigDecimal(4, price);
             ps.setString(5, cleanImage);
+            ps.setString(6, source);
+            ps.setString(7, sourceId);
             ps.executeUpdate();
 
             try (ResultSet keys = ps.getGeneratedKeys()) {

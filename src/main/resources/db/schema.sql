@@ -41,6 +41,8 @@ CREATE TABLE catalog_items (
     category    VARCHAR(10)    NOT NULL,
     price       DECIMAL(10,2)  NOT NULL,
     image_path  VARCHAR(255),
+    source      VARCHAR(10)    NOT NULL DEFAULT 'ADMIN',
+    source_id   VARCHAR(40),
     created_at  TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_catalog_items PRIMARY KEY (id),
     CONSTRAINT ck_cat_category  CHECK (category IN ('TECH', 'HOME', 'BOOKS', 'FASHION', 'OTHER')),
