@@ -69,6 +69,9 @@ public final class ClientHandler {
     /** When the socket was accepted, for the "Since" column in the admin window. */
     private final LocalDateTime connectedAt = LocalDateTime.now();
 
+    /** When the last line arrived (System.nanoTime), so a dead connection can be told from a live one. */
+    private volatile long lastHeard = System.nanoTime();
+
     /** The signed-in user on this connection, or null before LOGIN. */
     private volatile Integer userId;
 
@@ -153,6 +156,7 @@ public final class ClientHandler {
         try {
             String line;
             while ((line = in.readLine()) != null) {
+                lastHeard = System.nanoTime();
                 if (line.isBlank()) {
                     continue; // an empty line is not a request
                 }
@@ -225,6 +229,11 @@ public final class ClientHandler {
 
     public boolean isOpen() {
         return !closed.get();
+    }
+
+    /** True when even the PINGs stopped, so the client most likely lost its network. */
+    boolean isStale() {
+        return System.nanoTime() - lastHeard > Protocol.STALE_MS * 1_000_000L;
     }
     
     public SocketServerService service() {
